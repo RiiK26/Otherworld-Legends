@@ -268,8 +268,10 @@ namespace Menu
           }
           if (ImGui::IsItemHovered())
             ImGui::SetTooltip(
-              "Sets Soul Stones, Sapphires, and Rubies to 99,999.\nUse this inside the lobby, then buy something and "
-              "relog in order to trigger a save."
+              "Sets Soul Stones, Sapphires, Rubies, Tickets, Revive Cards, Fertilizer,\n"
+              "Universal Hero/Skin Fragments, Pet Food/Toys, Mirage Pass Keys,\n"
+              "Purification Solution, Gacha Coins, and Season Coins to 99,999.\n"
+              "Use this inside the lobby, then buy something and relog in order to trigger a save."
             );
 
           ImGui::EndChild();

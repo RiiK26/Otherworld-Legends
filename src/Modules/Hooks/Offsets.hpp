@@ -120,36 +120,47 @@ namespace Offsets
   constexpr int ResourceArchiveUnit_archiveId   = 0x10;  // System.String
   constexpr int ResourceArchiveUnit_resourceTag = 0x18;  // System.Int32 (ResourceTag enum)
 
+  // ===== Archive/PlayerArchive/ResourceTag =====
+  namespace ResourceTag
+  {
+    constexpr int ExchangeablePieces  = 14;  // HP_HeroCommonPiece, SkinPiecesCount
+    constexpr int BattlePass          = 16;  // BattlePassLevelKey
+    constexpr int PetParadise         = 17;  // PP_FoodCount, PP_ToyCount
+    constexpr int GameData            = 32;  // ESRIdentifyTicketCount
+    constexpr int LimitedTimeMall     = 43;  // SeasonCoin
+    constexpr int ActivityIntegration = 50;  // GachaMachine202510_GachaCoinAmount
+  }  // namespace ResourceTag
+
   // ===== Ive.Countdown =====
-  constexpr int Countdown_interval              = 0x18;  // System.Single
-  constexpr int Countdown_isFreeze              = 0x1C;  // System.Boolean
-  constexpr int Countdown_isPause               = 0x24;  // System.Boolean
+  constexpr int Countdown_interval          = 0x18;  // System.Single
+  constexpr int Countdown_isFreeze          = 0x1C;  // System.Boolean
+  constexpr int Countdown_isPause           = 0x24;  // System.Boolean
 
   // ===== Ive.Properties =====
-  constexpr int Properties_baseProperty         = 0x10;  // Dictionary<string, float>*
+  constexpr int Properties_baseProperty     = 0x10;  // Dictionary<string, float>*
 
   // ===== MultiFloat =====
-  constexpr int MultiFloat_minValue             = 0x10;  // System.Single
-  constexpr int MultiFloat_fixedValue           = 0x14;  // Nullable<float> (hasValue at +0x14, value at +0x18)
-  constexpr int MultiFloat_handlerList          = 0x20;  // List<ReferenceFloat>*
+  constexpr int MultiFloat_minValue         = 0x10;  // System.Single
+  constexpr int MultiFloat_fixedValue       = 0x14;  // Nullable<float> (hasValue at +0x14, value at +0x18)
+  constexpr int MultiFloat_handlerList      = 0x20;  // List<ReferenceFloat>*
 
   // ===== MultiBool =====
-  constexpr int MultiBool_value                 = 0x10;  // System.Boolean
-  constexpr int MultiBool_handlerList           = 0x18;  // List<RefBool>*
+  constexpr int MultiBool_value             = 0x10;  // System.Boolean
+  constexpr int MultiBool_handlerList       = 0x18;  // List<RefBool>*
 
   // ===== EncryptValue =====
-  constexpr int EncryptValue_value              = 0x10;  // System.Int32 (_showValue)
-  constexpr int EncryptValue_encrypted          = 0x14;  // System.Int32 (mValue = value ^ key)
-  constexpr int EncryptValue_key                = 0x18;  // System.Int32 (encryptKey)
+  constexpr int EncryptValue_value          = 0x10;  // System.Int32 (_showValue)
+  constexpr int EncryptValue_encrypted      = 0x14;  // System.Int32 (mValue = value ^ key)
+  constexpr int EncryptValue_key            = 0x18;  // System.Int32 (encryptKey)
 
   // ===== IL2CPP Core =====
-  constexpr int Class_staticFields              = 0xB8;  // void* (pointer to static fields)
+  constexpr int Class_staticFields          = 0xB8;  // void* (pointer to static fields)
 
   // ===== GameProcess (singleton — holds HeroRunningData) =====
   // GameProcess.singleton is a static field
-  constexpr int GameProcess_heroRunningData     = 0x08;  // HeroRunningData* (static offset within class)
+  constexpr int GameProcess_heroRunningData = 0x08;  // HeroRunningData* (static offset within class)
 
   // ===== Monster =====
-  constexpr int Monster_body                    = 0x30;  // Body*
+  constexpr int Monster_body                = 0x30;  // Body*
 
 }  // namespace Offsets

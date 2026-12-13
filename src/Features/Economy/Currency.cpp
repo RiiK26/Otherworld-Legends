@@ -2,14 +2,17 @@
  * Currency.cpp — Otherworld Legends
  *
  * Currency manipulation for Soul Stones, Sapphires (Blue Stones), Rubies (Red Stones),
- * and lobby consumable currencies stored in Archive/PlayerArchive static fields
- * using EncryptValue wrappers.
+ * Weapon Enhancer Tickets, Resurrection Cards, Fertilizer, Trial Tickets, and
+ * _resourceDic-backed currencies (Universal Hero Fragments, Skin Fragments, Pet Food,
+ * Pet Toys, Mirage Pass Keys, Purification Solution, Gacha Coins, Season Coins).
  */
 
 #include "Currency.hpp"
+#include "../../Modules/Hooks/Hooks.hpp"
 #include "../../Modules/Hooks/Offsets.hpp"
 #include "../../Modules/Il2CppResolver/IL2CPP_Resolver.hpp"  // IWYU pragma: keep
 #include <windows.h>
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -18,10 +21,38 @@ namespace Features
 {
   namespace Currency
   {
-    static void* s_PlayerArchiveClass             = nullptr;
-    static void* s_EncryptValueClass              = nullptr;
+    static void*                    s_PlayerArchiveClass     = nullptr;
+    static void*                    s_EncryptValueClass      = nullptr;
+    static Unity::il2cppClass*      s_ArchiveUtilityClass    = nullptr;
+    static Unity::il2cppMethodInfo* s_SetResourceCountMethod = nullptr;
 
-    static constexpr int32_t kTargetCurrencyValue = 99999;
+    static std::atomic<bool> s_PendingResourceApply{false};
+    static bool              s_MainThreadHookInstalled = false;
+
+    static constexpr int32_t kTargetCurrencyValue      = 99999;
+
+    struct ResourceCurrencyEntry
+    {
+      int            tag;
+      const char*    key;
+      const wchar_t* wideKey;
+      int            wideLen;
+    };
+
+    static constexpr ResourceCurrencyEntry kResourceCurrencies[] = {
+      {Offsets::ResourceTag::ExchangeablePieces,  "HP_HeroCommonPiece",                 L"HP_HeroCommonPiece",     18},
+      {Offsets::ResourceTag::ExchangeablePieces,  "SkinPiecesCount",                    L"SkinPiecesCount",        15},
+      {Offsets::ResourceTag::PetParadise,         "PP_FoodCount",                       L"PP_FoodCount",           12},
+      {Offsets::ResourceTag::PetParadise,         "PP_ToyCount",                        L"PP_ToyCount",            11},
+      {Offsets::ResourceTag::BattlePass,          "BattlePassLevelKey",                 L"BattlePassLevelKey",     18},
+      {Offsets::ResourceTag::GameData,            "ESRIdentifyTicketCount",             L"ESRIdentifyTicketCount", 22},
+      {Offsets::ResourceTag::ActivityIntegration, "GachaMachine202510_GachaCoinAmount",
+       L"GachaMachine202510_GachaCoinAmount",                                                                      34},
+      {Offsets::ResourceTag::LimitedTimeMall,     "SeasonCoin",                         L"SeasonCoin",             10},
+    };
+
+    typedef float(__fastcall* GetDeltaTime_t)(const void* method);
+    static GetDeltaTime_t oGetDeltaTime = nullptr;
 
     // Helper: Safely check if a pointer is readable
     static bool IsValidPtr(const void* p) { return p && (uintptr_t) p >= 0x10000; }
@@ -38,6 +69,12 @@ namespace Features
         if (!s_PlayerArchiveClass)
           s_PlayerArchiveClass = IL2CPP::Class::Find("PlayerArchive");
       }
+
+      if (!s_ArchiveUtilityClass)
+        s_ArchiveUtilityClass = IL2CPP::Class::Find("ArchiveUtility");
+
+      if (s_ArchiveUtilityClass && !s_SetResourceCountMethod)
+        s_SetResourceCountMethod = IL2CPP::Class::Utils::GetMethodInfo(s_ArchiveUtilityClass, "SetResourceCount", 4);
     }
 
     static bool IsValidEncryptValue(void* ev, void* expectedClass)
@@ -80,24 +117,10 @@ namespace Features
       return memcmp(chars, target, static_cast<size_t>(len) * sizeof(wchar_t)) == 0;
     }
 
-    static void PatchResourceArchiveUnit(void* staticFields, int unitOffset, int32_t newValue)
+    static void
+    PatchResourceDicEntryInMemory(void* resourceDic, int tag, const wchar_t* wideKey, int wideLen, int32_t newValue)
     {
-      void* unit = *(void**) ((uintptr_t) staticFields + unitOffset);
-      if (!IsValidPtr(unit))
-        return;
-
-      void* resourceDic = *(void**) ((uintptr_t) staticFields + Offsets::PlayerArchive_resourceDic);
-      if (!IsValidPtr(resourceDic))
-        return;
-
-      void* archiveId = *(void**) ((uintptr_t) unit + Offsets::ResourceArchiveUnit_archiveId);
-      int   tag       = *(int*) ((uintptr_t) unit + Offsets::ResourceArchiveUnit_resourceTag);
-      if (!IsValidPtr(archiveId))
-        return;
-
-      int            idLen   = *(int*) ((uintptr_t) archiveId + Offsets::CLR::String_length);
-      const wchar_t* idChars = (const wchar_t*) ((uintptr_t) archiveId + Offsets::CLR::String_chars);
-      if (idLen <= 0 || idLen > 256)
+      if (!IsValidPtr(resourceDic) || !IsValidPtr(wideKey) || wideLen <= 0)
         return;
 
       void* outerEntries = *(void**) ((uintptr_t) resourceDic + Offsets::CLR::Dictionary_entries);
@@ -129,7 +152,7 @@ namespace Features
             continue;
 
           void* keyStr = *(void**) (innerEntry + Offsets::CLR::Entry_key);
-          if (!EqualsIl2CppString(keyStr, idChars, idLen))
+          if (!EqualsIl2CppString(keyStr, wideKey, wideLen))
             continue;
 
           void* ev = *(void**) (innerEntry + Offsets::CLR::Entry_value);
@@ -139,6 +162,46 @@ namespace Features
         }
         break;
       }
+    }
+
+    static void ApplyResourceDicViaManaged(void* staticFields)
+    {
+      if (!IsValidPtr(staticFields) || !s_SetResourceCountMethod)
+        return;
+
+      void* resourceDic = *(void**) ((uintptr_t) staticFields + Offsets::PlayerArchive_resourceDic);
+      if (!IsValidPtr(resourceDic))
+        return;
+
+      *(bool*) ((uintptr_t) staticFields + Offsets::PlayerArchive_isCheated) = false;
+
+      for (const auto& entry : kResourceCurrencies) {
+        Unity::System_String* keyStr = IL2CPP::String::New(entry.key);
+        if (!keyStr)
+          continue;
+
+        int32_t              tagVal    = entry.tag;
+        int32_t              countVal  = kTargetCurrencyValue;
+        void*                params[4] = {resourceDic, &tagVal, keyStr, &countVal};
+        Unity::il2cppObject* exc       = nullptr;
+        IL2CPP::Class::Utils::RuntimeInvoke(s_SetResourceCountMethod, nullptr, params, &exc);
+      }
+
+      *(bool*) ((uintptr_t) staticFields + Offsets::PlayerArchive_isCheated) = false;
+    }
+
+    static float __fastcall hkGetDeltaTime(const void* method)
+    {
+      if (s_PendingResourceApply.exchange(false, std::memory_order_acq_rel)) {
+        EnsureClassesResolved();
+        if (s_PlayerArchiveClass) {
+          void* staticFields = *(void**) ((uintptr_t) s_PlayerArchiveClass + Offsets::Class_staticFields);
+          if (IsValidPtr(staticFields)) {
+            ApplyResourceDicViaManaged(staticFields);
+          }
+        }
+      }
+      return oGetDeltaTime ? oGetDeltaTime(method) : 0.0f;
     }
 
     static void PatchPlayerArchiveFields(void* staticFields)
@@ -159,8 +222,12 @@ namespace Features
         }
       }
 
-      PatchResourceArchiveUnit(staticFields, Offsets::PlayerArchive_skinPiecesCount, kTargetCurrencyValue);
-      PatchResourceArchiveUnit(staticFields, Offsets::PlayerArchive_seasonCoinCount, kTargetCurrencyValue);
+      void* resourceDic = *(void**) ((uintptr_t) staticFields + Offsets::PlayerArchive_resourceDic);
+      if (IsValidPtr(resourceDic)) {
+        for (const auto& entry : kResourceCurrencies) {
+          PatchResourceDicEntryInMemory(resourceDic, entry.tag, entry.wideKey, entry.wideLen, kTargetCurrencyValue);
+        }
+      }
     }
 
     struct MemRegion
@@ -259,6 +326,9 @@ namespace Features
           void* soulStone = *(void**) ((uintptr_t) staticFields + Offsets::PlayerArchive_exSoulStone);
           if (IsValidPtr(soulStone)) {
             PatchPlayerArchiveFields(staticFields);
+            if (s_MainThreadHookInstalled) {
+              s_PendingResourceApply.store(true, std::memory_order_release);
+            }
             return;
           }
         }
@@ -272,7 +342,26 @@ namespace Features
       // No continuous ticking needed for Lobby Currency if we use a button
     }
 
-    void Initialize() { EnsureClassesResolved(); }
-    void Uninitialize() { }
+    void Initialize()
+    {
+      EnsureClassesResolved();
+
+      void* target = IL2CPP::ResolveUnityMethod("UnityEngine.Time", "get_deltaTime", 0);
+      if (target) {
+        if (
+          MH_CreateHook(target, reinterpret_cast<LPVOID>(hkGetDeltaTime), reinterpret_cast<LPVOID*>(&oGetDeltaTime))
+            == MH_OK
+          && MH_EnableHook(target) == MH_OK
+        ) {
+          s_MainThreadHookInstalled = true;
+        }
+      }
+    }
+
+    void Uninitialize()
+    {
+      s_PendingResourceApply.store(false, std::memory_order_release);
+      s_MainThreadHookInstalled = false;
+    }
   }  // namespace Currency
 }  // namespace Features

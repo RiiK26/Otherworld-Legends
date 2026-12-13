@@ -120,7 +120,7 @@ namespace IL2CPP
 {
   namespace UnityAPI
   {
-    using ExportResolverCallback_t = void* (*) (HMODULE, const char*);
+    using ExportResolverCallback_t = void* (*)(HMODULE, const char*);
 
     enum m_eExportObfuscationType
     {
@@ -507,6 +507,7 @@ namespace IL2CPP
       resolveOptional(&Functions.m_ClassGetNestedTypes, {IL2CPP_CLASS_GET_NESTED_TYPES});
       resolveOptional(&Functions.m_FieldStaticGetValue, {IL2CPP_FIELD_STATIC_GET_VALUE});
       resolveOptional(&Functions.m_FieldStaticSetValue, {IL2CPP_FIELD_STATIC_SET_VALUE});
+      resolveOptional(&Functions.m_RuntimeInvoke, {IL2CPP_RUNTIME_INVOKE_EXPORT});
 
       // Unity APIs
       Unity::Object::Initialize();

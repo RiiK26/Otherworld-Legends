@@ -367,6 +367,23 @@ namespace IL2CPP
         );
       }
 
+      inline Unity::il2cppObject* RuntimeInvoke(
+        Unity::il2cppMethodInfo* m_pMethod,
+        void*                    m_pObj,
+        void**                   m_pParams,
+        Unity::il2cppObject**    m_ppException = nullptr
+      )
+      {
+        if (!Functions.m_RuntimeInvoke || !m_pMethod)
+          return nullptr;
+
+        return reinterpret_cast<
+          Unity::il2cppObject*(IL2CPP_CALLING_CONVENTION) (void*, void*, void**,
+                                                           Unity::il2cppObject**)>(Functions.m_RuntimeInvoke)(
+          m_pMethod, m_pObj, m_pParams, m_ppException
+        );
+      }
+
       inline Unity::il2cppMethodInfo*
       GetMethodInfo(const char* m_pClassName, const char* m_pMethodName, int m_iArgs = -1)
       {
