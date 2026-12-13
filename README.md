@@ -68,7 +68,12 @@ Built binaries are output to `build/release/`.
 
 ## Disclaimer
 
-Provided for educational and single-player/offline experimentation purposes. Back up your save data before modifying persistent currencies.
+## Disclaimer
+
+> [!WARNING]
+> This software is created for **educational, reverse-engineering, and security research purposes only**.
+> Using modifications in online multiplayer environments violates the game's End User License Agreement (EULA) and Terms of Service (ToS), and may lead to account penalties or permanent suspensions.
+> The authors and maintainers assume no liability or responsibility for any misuse or adverse consequences resulting from using this software.
 
 ## License
 
