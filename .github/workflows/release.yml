@@ -14,20 +14,48 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install MinGW & CMake
-        run: sudo apt-get update && sudo apt-get install -y mingw-w64 cmake
+      - name: Install MinGW, CMake & Zip
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64 cmake zip
+
+      - name: Read Version from config.json
+        id: meta
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("config.json"))["version"])')
+          if [ -z "$VERSION" ]; then
+            echo "Failed to read version from config.json"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved version from config.json: $VERSION"
 
       - name: Build Project
         run: bash scripts/build
 
+      - name: Package Release Bundle
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          BUNDLE_NAME="Otherworld-Legends-v${VERSION}"
+          BUNDLE_DIR="dist/${BUNDLE_NAME}"
+          rm -rf dist "${BUNDLE_NAME}.zip"
+          mkdir -p "$BUNDLE_DIR"
+
+          cp build/release/Otherworld-Legends.dll "$BUNDLE_DIR/"
+          cp build/release/injector.exe "$BUNDLE_DIR/"
+          cp README.md "$BUNDLE_DIR/"
+          cp license "$BUNDLE_DIR/"
+          cp scripts/run.sh "$BUNDLE_DIR/"
+          chmod +x "$BUNDLE_DIR/run.sh"
+
+          (cd dist && zip -r "../${BUNDLE_NAME}.zip" "${BUNDLE_NAME}")
+          ls -lh "${BUNDLE_NAME}.zip"
+
       - name: Create Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
-          files: |
-            build/release/Otherworld-Legends.dll
-            build/release/injector.exe
+          files: Otherworld-Legends-v${{ steps.meta.outputs.version }}.zip
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

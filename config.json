@@ -1,6 +1,6 @@
 {
 	"projectName": "Otherworld-Legends",
-	"version": "3.6.0.3",
+	"version": "3.9.0.1",
 	"structural_signatures": [
 		{
 			"name": "Character_minMoveSpeed",
@@ -345,19 +345,67 @@
 			"index": 0
 		},
 		{
+			"name": "PlayerArchive_isCheated",
+			"class": "Archive/PlayerArchive",
+			"type": "Boolean",
+			"index": 1
+		},
+		{
+			"name": "PlayerArchive_exSoulStone",
+			"class": "Archive/PlayerArchive",
+			"type": "EncryptValue",
+			"index": 0
+		},
+		{
+			"name": "PlayerArchive_exBlueStone",
+			"class": "Archive/PlayerArchive",
+			"type": "EncryptValue",
+			"index": 1
+		},
+		{
+			"name": "PlayerArchive_exRedStone",
+			"class": "Archive/PlayerArchive",
+			"type": "EncryptValue",
+			"index": 2
+		},
+		{
+			"name": "PlayerArchive_exWeaponUpgradeTicket",
+			"class": "Archive/PlayerArchive",
+			"type": "EncryptValue",
+			"index": 5
+		},
+		{
+			"name": "PlayerArchive_exRebornCard",
+			"class": "Archive/PlayerArchive",
+			"type": "EncryptValue",
+			"index": 6
+		},
+		{
+			"name": "PlayerArchive_fertilizer",
+			"class": "Archive/PlayerArchive",
+			"type": "EncryptValue",
+			"index": 7
+		},
+		{
+			"name": "PlayerArchive_exProbationTicket",
+			"class": "Archive/PlayerArchive",
+			"type": "EncryptValue",
+			"index": 8
+		},
+		{
 			"name": "EncryptValue_value",
 			"class": "EncryptValue",
 			"type": "Int32",
 			"index": 0
 		},
 		{
-			"name": "EncryptValue_key",
+			"name": "EncryptValue_encrypted",
 			"class": "EncryptValue",
 			"type": "Int32",
 			"index": 1
 		},
 		{
-			"name": "EncryptValue_encrypted",
+			"name": "EncryptValue_key",
 			"class": "EncryptValue",
 			"type": "Int32",
 			"index": 2

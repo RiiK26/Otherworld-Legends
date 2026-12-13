@@ -17,6 +17,7 @@ namespace IL2CPP
   {
     void* m_ClassFromName            = nullptr;
     void* m_ClassGetFields           = nullptr;
+    void* m_ClassGetNestedTypes      = nullptr;
     void* m_ClassGetFieldFromName    = nullptr;
     void* m_ClassGetMethods          = nullptr;
     void* m_ClassGetMethodFromName   = nullptr;

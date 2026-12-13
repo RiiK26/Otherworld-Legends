@@ -504,6 +504,7 @@ namespace IL2CPP
       resolveOptional(
         &Functions.m_ClassFromIl2cppType, {IL2CPP_CLASS_FROM_IL2CPP_TYPE, IL2CPP_RStr("il2cpp_class_from_type")}
       );
+      resolveOptional(&Functions.m_ClassGetNestedTypes, {IL2CPP_CLASS_GET_NESTED_TYPES});
       resolveOptional(&Functions.m_FieldStaticGetValue, {IL2CPP_FIELD_STATIC_GET_VALUE});
       resolveOptional(&Functions.m_FieldStaticSetValue, {IL2CPP_FIELD_STATIC_SET_VALUE});
 

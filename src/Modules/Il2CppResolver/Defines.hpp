@@ -3,6 +3,7 @@
 #define IL2CPP_INIT_EXPORT IL2CPP_RStr("il2cpp_init")
 #define IL2CPP_CLASS_FROM_NAME_EXPORT IL2CPP_RStr("il2cpp_class_from_name")
 #define IL2CPP_CLASS_GET_FIELDS IL2CPP_RStr("il2cpp_class_get_fields")
+#define IL2CPP_CLASS_GET_NESTED_TYPES IL2CPP_RStr("il2cpp_class_get_nested_types")
 #define IL2CPP_CLASS_GET_FIELD_FROM_NAME_EXPORT IL2CPP_RStr("il2cpp_class_get_field_from_name")
 #define IL2CPP_CLASS_GET_METHODS IL2CPP_RStr("il2cpp_class_get_methods")
 #define IL2CPP_CLASS_GET_METHOD_FROM_NAME_EXPORT IL2CPP_RStr("il2cpp_class_get_method_from_name")

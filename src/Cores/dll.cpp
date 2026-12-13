@@ -11,7 +11,11 @@ void MainThread(HMODULE hModule)
     return;
   }
 
-  IL2CPP::Initialize();
+  if (!IL2CPP::Initialize(true, 120)) {
+    MH_Uninitialize();
+    FreeLibraryAndExitThread(hModule, 0);
+    return;
+  }
 
   Menu::Initialize();
   Hooks::Initialize();

@@ -27,6 +27,17 @@ namespace IL2CPP
       );
     }
 
+    inline Unity::il2cppClass* GetNestedTypes(Unity::il2cppClass* m_pClass, void** m_pIterator)
+    {
+      if (!Functions.m_ClassGetNestedTypes || !m_pClass)
+        return nullptr;
+
+      return reinterpret_cast<Unity::il2cppClass*(IL2CPP_CALLING_CONVENTION) (void*, void**)>(Functions
+                                                                                                .m_ClassGetNestedTypes)(
+        m_pClass, m_pIterator
+      );
+    }
+
     inline void FetchFields(
       Unity::il2cppClass* m_pClass, std::vector<Unity::il2cppFieldInfo*>* m_pVector, void* m_pFieldIterator = nullptr
     )
@@ -117,6 +128,36 @@ namespace IL2CPP
           return m_It->second;
       }
 
+      if (const char* m_pSlash = strchr(m_pName, '/')) {
+        std::string         m_OuterName(m_pName, static_cast<size_t>(m_pSlash - m_pName));
+        Unity::il2cppClass* m_pCurrent = Find(m_OuterName.c_str());
+        const char*         m_pSeg     = m_pSlash + 1;
+
+        while (m_pCurrent && m_pSeg && *m_pSeg) {
+          const char* m_pNextSlash = strchr(m_pSeg, '/');
+          std::string m_NestedName =
+            m_pNextSlash ? std::string(m_pSeg, static_cast<size_t>(m_pNextSlash - m_pSeg)) : std::string(m_pSeg);
+
+          void*               m_pIter  = nullptr;
+          Unity::il2cppClass* m_pMatch = nullptr;
+          while (Unity::il2cppClass* m_pNested = GetNestedTypes(m_pCurrent, &m_pIter)) {
+            if (m_pNested->m_pName && m_NestedName == m_pNested->m_pName) {
+              m_pMatch = m_pNested;
+              break;
+            }
+          }
+
+          m_pCurrent = m_pMatch;
+          m_pSeg     = m_pNextSlash ? (m_pNextSlash + 1) : nullptr;
+        }
+
+        if (m_pCurrent) {
+          std::lock_guard<std::mutex> m_Lock(Cache::m_ClassByNameMutex);
+          Cache::m_ClassByName.emplace(m_pName, m_pCurrent);
+        }
+        return m_pCurrent;
+      }
+
       size_t                  m_sAssembliesCount = 0U;
       Unity::il2cppAssembly** m_pAssemblies      = Domain::GetAssemblies(&m_sAssembliesCount);
       if (!m_pAssemblies || m_sAssembliesCount == 0U)
@@ -141,8 +182,10 @@ namespace IL2CPP
           break;
       }
 
-      std::lock_guard<std::mutex> m_Lock(Cache::m_ClassByNameMutex);
-      Cache::m_ClassByName.emplace(m_pName, m_pClassReturn);
+      if (m_pClassReturn) {
+        std::lock_guard<std::mutex> m_Lock(Cache::m_ClassByNameMutex);
+        Cache::m_ClassByName.emplace(m_pName, m_pClassReturn);
+      }
       return m_pClassReturn;
     }
 
@@ -406,7 +449,7 @@ namespace IL2CPP
         const int    m_iNamesCount = static_cast<int>(m_vNames.size());
         const char** m_pNames      = const_cast<const char**>(m_vNames.begin());
 
-        void* m_pMethodIterator = nullptr;
+        void* m_pMethodIterator    = nullptr;
         while (true) {
           Unity::il2cppMethodInfo* m_pMethod = GetMethods(m_pClass, &m_pMethodIterator);
           if (!m_pMethod)
@@ -486,7 +529,7 @@ namespace IL2CPP
 
         Unity::il2cppClass* m_pReturn = nullptr;
         for (size_t c = 0; c < m_pClasses->size(); ++c) {
-          int m_iFoundCountNow = 0;
+          int m_iFoundCountNow         = 0;
 
           Unity::il2cppClass* m_pClass = m_pClasses->operator[](c);
           if (!m_pClass)

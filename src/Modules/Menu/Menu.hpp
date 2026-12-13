@@ -7,7 +7,7 @@ namespace Menu
 {
   struct ConfigData
   {
-    bool bMenuOpen = true;
+    bool bMenuOpen                = true;
 
     // === Player ===
     bool  bGodMode                = false;
@@ -19,9 +19,7 @@ namespace Menu
     bool  bNoCooldown             = false;
 
     // === Economy ===
-    bool bInfiniteCurrency = false;
-    bool bDailyChest       = false;
-    int  iDailyChestTier   = 4;
+    bool bInfiniteCurrency        = false;
 
     void LoadConfig();
     void SaveConfig();

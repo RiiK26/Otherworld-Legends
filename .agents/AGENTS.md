@@ -1,31 +1,39 @@
 # Project: Otherworld Legends
 
 ## Project Tech Stack
-- C++20
-- MinHook (Hooking)
-- ImGui (Menu/UI)
-- Il2CppResolver (Dynamic Unity Method/Class Resolution)
-- Capstone Engine (Static Assembly Analysis & Offset Extraction)
-- CMake, MinGW-w64 (Build System)
+- **Language / Standard**: C++20
+- **Hooking**: MinHook (`src/Modules/MinHook/`)
+- **UI / Rendering**: ImGui (`src/Modules/ImGui/`) hooked into DirectX 11 / DirectX 12 `Present` + Win32 `WndProc`
+- **Runtime Introspection**: Il2CppResolver (`src/Modules/Il2CppResolver/`)
+- **Pattern Scanning**: Custom AOB scanner (`src/Cores/Scanner.*`)
+- **Build System**: CMake + MinGW-w64 (Linux -> Windows cross-compile) or MSVC (Windows)
 
-## Code Conventions
-- **Modular Architecture**: 1 Feature = 1 `.hpp`/`.cpp` pair located inside `src/Features/<Domain>/` (e.g. `src/Features/Combat/GodMode.cpp`). **No god files.**
-- **UI/Feature Sync**: The `src/Features/<Domain>/` directory structure MUST map exactly 1:1 with the ImGui Tab names defined in `Menu.cpp` (e.g., `Player`, `Economy`). If a feature is displayed in the "Player" tab, its source code MUST reside in `src/Features/Player/`.
-- **Hooking**: Always prefer `HOOK_SIGNATURE` (AOB pattern scanning) or `HOOK_METHOD` over static `HOOK_OFFSET` where possible. Dynamic resolving and signatures are resilient to game updates and obfuscation, whereas hardcoded offsets break immediately.
-- **Offset Extraction**: NEVER use `IL2CPP::Class::Utils::GetFieldOffset` in C++ for field offsets, as it breaks when games are obfuscated. Instead, rely on `src/Features/Tools/SignatureDumper.cpp` which dynamically extracts offsets via Capstone machine-code analysis at runtime. Use the generated `Offsets.hpp` variables (e.g. `Offsets::Character_minMoveSpeed`), and make sure this offsets are centralized inside the codebase, so there will be no conflict between offset variables across features. Hardcoded C# internal structures (e.g., `System.String`, `Dictionary`) should be strictly placed under `Offsets::CLR`.
-- **Signature Database**: `config.json` at the root of the project serves as the baseline signature and extraction rule database.
-- **Toggles & Config**: Store feature toggles and parameters (like damage values) in `Menu::ConfigData`. Load/save these values using `config.txt` at the project binaries directory. Avoid hardcoding magic numbers for features.
-- **Performance & Memory**: The tick loop (DirectX `Present`) runs 60+ times a second. **Never** write memory blindly inside `OnTick()` loops (e.g., `*ptr = value`). Always check the current value first (`if (*ptr != value) { *ptr = value; }`) to prevent cache coherency traffic and page dirtying. **Cache** expensive pointer arithmetic (like Dictionary iterations) internally using `static` pointers that invalidate when arrays re-allocate.
-- **Initialization**: Every feature file must have an `Initialize()` and `Uninitialize()` function, which is registered in `src/Modules/Hooks/Hooks.cpp`.
-- **IDE Parsing (`clangd`)**: The project uses a `.clangd` file to force-include `IL2CPP_Resolver.hpp` for internal module headers. Do NOT manually add `#include "../../IL2CPP_Resolver.hpp"` to internal headers, as it causes circular dependency "incomplete type" errors in the IDE.
+## Commands
+- **Build release DLL + injector**: `bash scripts/build`
+- **Build debug DLL (`Otherworld-Legends-Dirty.dll`)**: `bash scripts/build dirty`
+- **Build all targets (`injector.exe`, `Otherworld-Legends.dll`, `Otherworld-Legends-Dirty.dll`)**: `bash scripts/build all`
+- **Inject on Linux (Steam / Proton)**: `bash scripts/run.sh`
+- **Inject on Windows**: Run `injector.exe` (targets `Otherworld Legends.exe` and defaults to `Otherworld-Legends.dll` in the same directory; waits if the game is not open yet, or injects immediately if already running)
 
+## Project Map
+- `src/Cores/` — DLL entrypoint (`dll.cpp`), process injector (`injector.cpp`), AOB memory scanner (`Scanner.*`)
+- `src/Modules/Hooks/` — Hook macros (`Hooks.hpp`), feature registration (`Hooks.cpp`), centralized offsets (`Offsets.hpp`), engine AOB signatures (`Signatures.hpp`)
+- `src/Modules/Il2CppResolver/` — Dynamic IL2CPP runtime resolution (`IL2CPP_Resolver.hpp`, `API/Class.hpp` supporting `Outer/Nested` class paths)
+- `src/Modules/Menu/` — DX11/DX12 `Present` hook, `WndProc` input routing, ImGui tabs, `config.txt` load/save (`Menu.hpp`, `Menu.cpp`)
+- `src/Features/<Domain>/` — Feature modules synced 1:1 with ImGui tabs (`Player`, `Economy`, `Tools`, `AntiCheat`)
+- `config.json` — Baseline game version (`version`, consumed by `CMakeLists.txt` as `PROJECT_VERSION`) and structural field signature rules
 
-## MCP available
-- ILSpy
-- DLLStalker
-- CheatEngine
+## Code Conventions & Boundaries
+- **Modular Architecture**: 1 feature = 1 `.hpp`/`.cpp` pair inside `src/Features/<Domain>/`. No god files.
+- **UI/Feature Sync**: `src/Features/<Domain>/` directories MUST map 1:1 with the ImGui tab names in `src/Modules/Menu/Menu.cpp` (e.g., `Player`, `Economy`, `Tools`).
+- **HybridCLR Architecture**: Game logic classes (`Hero`, `Body`, `Character`, `Archive/PlayerArchive`, `EncryptValue`, etc.) are IL-interpreted via HybridCLR (`GameLogic.dll`) at runtime, not AOT-compiled in `GameAssembly.dll`. Prefer per-tick field patching from `Present` for game logic; reserve `HOOK_SIGNATURE` / `HOOK_METHOD` for AOT Unity engine or native methods.
+- **Centralized Offsets**: Keep all field offsets in `src/Modules/Hooks/Offsets.hpp` and matching rules in `config.json` (used by `src/Features/Tools/SignatureDumper.cpp`). Place C# runtime/CLR internals (`System.String`, `Dictionary`) under `Offsets::CLR`. Never scatter raw magic offsets across feature files or call `IL2CPP::Class::Utils::GetFieldOffset` inside tick loops.
+- **Nested Types & Early Injection**: Use `"Outer/Nested"` syntax with `IL2CPP::Class::Find` for nested C# classes (e.g., `"Archive/PlayerArchive"`). When caching resolved `Il2CppClass*` pointers, support throttled lazy re-resolution if `nullptr` at `Initialize()` time, because HybridCLR hot-update assemblies may load after DLL attach.
+- **Tick Loop Performance & Memory**: `OnTick()` runs every frame in `Present`. Never write memory unconditionally (`*ptr = value`); always check first (`if (*ptr != value) { *ptr = value; }`) to avoid unnecessary page dirtying. Cache expensive pointer/dictionary lookups with reallocation invalidation, and avoid `VirtualQuery` in per-frame ticks.
+- **Config & Toggles**: Store persistent feature toggles and parameters in `Menu::ConfigData` and serialize them via `config.txt` next to the DLL.
+- **Initialization**: Every feature must expose `Initialize()` and `Uninitialize()` and register them in `src/Modules/Hooks/Hooks.cpp`.
+- **Portability & Privacy**: Never commit local machine/host filesystem paths, Steam library paths, or user-specific directories into rules, skills, or source files.
+- **Verification**: Always run `bash scripts/build all` after C++ edits and verify all targets compile cleanly.
 
-## Game Directory (ILCpp)
-`/data/SteamLibrary/steamapps/common/Otherworld Legends`
-`/data/SteamLibrary/steamapps/common/Otherworld Legends/Otherworld Legends_Data/il2cpp_data/Metadata`
-
+## Project Skills
+- When updating offsets, signatures, or features for a new game patch, read and follow `.agents/skills/game-update-workflow/SKILL.md`.

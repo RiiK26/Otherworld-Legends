@@ -135,11 +135,20 @@ namespace Features
       ProcessField("HRD_coinPickUp", "HeroRunningData", Offsets::HRD_coinPickUp, rules);
       ProcessField("HRD_currentHPBottleNumber", "HeroRunningData", Offsets::HRD_currentHPBottleNumber, rules);
 
-      // PlayerArchive
-      ProcessField("PlayerArchive_isCheated", "PlayerArchive", Offsets::PlayerArchive_isCheated, rules);
-      ProcessField("PlayerArchive_exSoulStone", "PlayerArchive", Offsets::PlayerArchive_exSoulStone, rules);
-      ProcessField("PlayerArchive_exBlueStone", "PlayerArchive", Offsets::PlayerArchive_exBlueStone, rules);
-      ProcessField("PlayerArchive_exRedStone", "PlayerArchive", Offsets::PlayerArchive_exRedStone, rules);
+      // PlayerArchive (nested inside Archive)
+      ProcessField("PlayerArchive_isCheated", "Archive/PlayerArchive", Offsets::PlayerArchive_isCheated, rules);
+      ProcessField("PlayerArchive_exSoulStone", "Archive/PlayerArchive", Offsets::PlayerArchive_exSoulStone, rules);
+      ProcessField("PlayerArchive_exBlueStone", "Archive/PlayerArchive", Offsets::PlayerArchive_exBlueStone, rules);
+      ProcessField("PlayerArchive_exRedStone", "Archive/PlayerArchive", Offsets::PlayerArchive_exRedStone, rules);
+      ProcessField(
+        "PlayerArchive_exWeaponUpgradeTicket", "Archive/PlayerArchive", Offsets::PlayerArchive_exWeaponUpgradeTicket,
+        rules
+      );
+      ProcessField("PlayerArchive_exRebornCard", "Archive/PlayerArchive", Offsets::PlayerArchive_exRebornCard, rules);
+      ProcessField("PlayerArchive_fertilizer", "Archive/PlayerArchive", Offsets::PlayerArchive_fertilizer, rules);
+      ProcessField(
+        "PlayerArchive_exProbationTicket", "Archive/PlayerArchive", Offsets::PlayerArchive_exProbationTicket, rules
+      );
 
       // Ive.Countdown
       ProcessField("Countdown_interval", "Ive.Countdown", Offsets::Countdown_interval, rules);
@@ -171,7 +180,7 @@ namespace Features
       if (file.is_open()) {
         file << "{\n";
         file << "  \"projectName\": \"Otherworld-Legends\",\n";
-        file << "  \"version\": \"3.6.0.3\",\n";
+        file << "  \"version\": \"" PROJECT_VERSION "\",\n";
         file << "  \"structural_signatures\": [\n";
 
         for (size_t i = 0; i < rules.size(); i++) {

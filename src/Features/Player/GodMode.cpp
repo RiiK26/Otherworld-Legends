@@ -78,8 +78,14 @@ namespace Features
     // Resolve Hero singleton from IL2CPP runtime
     static void* GetHeroSingleton()
     {
-      if (!s_HeroClass)
-        return nullptr;
+      if (!s_HeroClass) {
+        static int s_RetryCounter = 0;
+        if ((++s_RetryCounter % 60) != 1)
+          return nullptr;
+        s_HeroClass = IL2CPP::Class::Find("Hero");
+        if (!s_HeroClass)
+          return nullptr;
+      }
 
       void* staticFields = *(void**) ((uintptr_t) s_HeroClass + Offsets::Class_staticFields);
       if (!IsValidPtr(staticFields))

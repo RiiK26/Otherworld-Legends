@@ -1,7 +1,7 @@
 /*
  * AntiCheat.cpp — Otherworld Legends
  *
- * The game has a PlayerArchive.isCheated flag at offset 0x11.
+ * The game has a Archive/PlayerArchive.isCheated static flag at offset 0x11.
  * We suppress it by continuously setting it to false.
  */
 
@@ -16,38 +16,47 @@ namespace Features
   {
     static void* s_PlayerArchiveClass = nullptr;
 
-    static void* GetPlayerArchiveSingleton()
+    static bool IsValidPtr(const void* p) { return p && (uintptr_t) p >= 0x10000; }
+
+    static void ResolveClass()
     {
+      s_PlayerArchiveClass = IL2CPP::Class::Find("Archive/PlayerArchive");
       if (!s_PlayerArchiveClass)
-        return nullptr;
+        s_PlayerArchiveClass = IL2CPP::Class::Find("Archive.PlayerArchive");
+      if (!s_PlayerArchiveClass)
+        s_PlayerArchiveClass = IL2CPP::Class::Find("PlayerArchive");
+    }
 
-      // Try to get the static instance
+    static void* GetPlayerArchiveStaticFields()
+    {
+      if (!s_PlayerArchiveClass) {
+        static int s_RetryCounter = 0;
+        if ((++s_RetryCounter % 60) != 1)
+          return nullptr;
+        ResolveClass();
+        if (!s_PlayerArchiveClass)
+          return nullptr;
+      }
+
       void* staticFields = *(void**) ((uintptr_t) s_PlayerArchiveClass + Offsets::Class_staticFields);
-      if (!staticFields)
+      if (!IsValidPtr(staticFields))
         return nullptr;
 
-      return nullptr;
+      return staticFields;
     }
 
     void OnTick()
     {
-      // Suppress isCheated flag
-      void* playerArchive = GetPlayerArchiveSingleton();
-      if (playerArchive) {
-        bool* ptr = (bool*) ((uintptr_t) playerArchive + Offsets::PlayerArchive_isCheated);
+      void* staticFields = GetPlayerArchiveStaticFields();
+      if (staticFields) {
+        bool* ptr = (bool*) ((uintptr_t) staticFields + Offsets::PlayerArchive_isCheated);
         if (*ptr != false) {
           *ptr = false;
         }
       }
     }
 
-    void Initialize()
-    {
-      s_PlayerArchiveClass = IL2CPP::Class::Find("Archive.PlayerArchive");
-      if (!s_PlayerArchiveClass) {
-        s_PlayerArchiveClass = IL2CPP::Class::Find("PlayerArchive");
-      }
-    }
+    void Initialize() { ResolveClass(); }
 
     void Uninitialize() { }
   }  // namespace AntiCheat
