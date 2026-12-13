@@ -68,8 +68,6 @@ Built binaries are output to `build/release/`.
 
 ## Disclaimer
 
-## Disclaimer
-
 > [!WARNING]
 > This software is created for **educational, reverse-engineering, and security research purposes only**.
 > Using modifications in online multiplayer environments violates the game's End User License Agreement (EULA) and Terms of Service (ToS), and may lead to account penalties or permanent suspensions.
