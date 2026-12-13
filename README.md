@@ -31,10 +31,13 @@ Internal C++20 mod menu and auto-injector for *Otherworld Legends* (PC Steam bui
      - `injector.exe "<ProcessName.exe>" "<path\to\dll>"` — custom process and DLL path
 
 3. **Linux (Steam / Proton)**:
-   - Run `./run.sh` (from the extracted release folder) or `./scripts/run.sh` (from a source checkout) either **before** launching *Otherworld Legends* via Steam or **after** the game is already running:
-     ```bash
-     bash run.sh
-     ```
+   - Run
+   ```bash
+   ./run.sh #from the extracted release folder or
+
+   ./scripts/run.sh #from a source code checkout
+   ```
+   either **before** launching *Otherworld Legends* via Steam or **after** the game is already running:
      If the game has not started yet, `run.sh` waits for Steam/Proton to launch `Otherworld Legends.exe` and then hands off to `injector.exe`.
 
 ## Controls & Configuration
@@ -53,13 +56,13 @@ Internal C++20 mod menu and auto-injector for *Otherworld Legends* (PC Steam bui
 ### Build Commands
 ```bash
 # Release DLL + injector.exe
-bash scripts/build
+./scripts/build
 
 # Debug DLL (Otherworld-Legends-Dirty.dll) + injector.exe
-bash scripts/build dirty
+./scripts/build dirty
 
 # Build all targets
-bash scripts/build all
+./scripts/build all
 ```
 Built binaries are output to `build/release/`.
 
