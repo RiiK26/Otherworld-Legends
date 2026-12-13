@@ -11,7 +11,7 @@ Internal C++20 mod menu and auto-injector for *Otherworld Legends* (PC Steam bui
     - **Movement Speed**: Configurable movement speed multiplier.
   - **No Cooldown skills**: Removes skill cooldowns (main, secondary/EX, weapon skills).
 - **Economy**
-  - **Set Currency 99,999**: Sets all lobby currencies. Use inside the lobby, then buy/spend something and relog to trigger a save.
+  - **Per-Currency Editor**: View live balances and apply custom **Set** or **+Add** amounts per currency (Soul Stones, Sapphires, Rubies, Weapon Enhancer Tickets, Resurrection Cards, Fertilizer, Trial Tickets, Universal Hero Fragments, Skin Fragments, Pet Food, Pet Toys, Mirage Pass Keys, Purification Solution, Gacha Coins, and Season Coins). Use inside the lobby; static stones/consumables persist after spending something and relogging.
 - **Anti-Cheat**
   - Continuously suppresses `Archive/PlayerArchive.isCheated` in memory.
 - **Tools**
@@ -69,7 +69,7 @@ Built binaries are output to `build/release/`.
 ## Disclaimer
 
 > [!WARNING]
-> This software is created for **educational, reverse-engineering, and security research purposes only**.
+> This software is created for **educational, and reverse-engineering purposes only**.
 > Using modifications in online multiplayer environments violates the game's End User License Agreement (EULA) and Terms of Service (ToS), and may lead to account penalties or permanent suspensions.
 > The authors and maintainers assume no liability or responsibility for any misuse or adverse consequences resulting from using this software.
 

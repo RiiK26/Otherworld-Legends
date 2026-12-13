@@ -76,8 +76,6 @@ namespace Menu
             fGodModeSpeedMultiplier = SafeParseFloat(value, fGodModeSpeedMultiplier);
           else if (key == ("no_cooldown"))
             bNoCooldown = (value == "1");
-          else if (key == ("infinite_currency"))
-            bInfiniteCurrency = (value == "1");
         }
       }
     }
@@ -97,7 +95,6 @@ namespace Menu
     out << ("god_mode_damage_val=") << fGodModeDamage << "\n";
     out << ("god_mode_speed_val=") << fGodModeSpeedMultiplier << "\n";
     out << ("no_cooldown=") << (bNoCooldown ? "1" : "0") << "\n";
-    out << ("infinite_currency=") << (bInfiniteCurrency ? "1" : "0") << "\n";
   }
 
   typedef HRESULT(__stdcall* Present_t)(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT Flags);
@@ -263,16 +260,107 @@ namespace Menu
         if (ImGui::BeginTabItem("Economy")) {
           ImGui::BeginChild("EconomyChild", ImVec2(0, -65), false, 0);
 
-          if (ImGui::Button("Set Currency 99,999", ImVec2(-1, 30))) {
-            Features::Currency::ApplyInfiniteLobbyCurrency();
+          ImGui::TextWrapped(
+            "Use inside the lobby. Static stones/consumables persist after spending something and relogging."
+          );
+          ImGui::Spacing();
+
+          using CurrencyType = Features::Currency::CurrencyType;
+          struct CurrencyRow
+          {
+            CurrencyType type;
+            const char*  label;
+          };
+
+          static int s_CurrencyAmount[static_cast<size_t>(CurrencyType::Count)] = {100, 100, 100, 100, 100,
+                                                                                   100, 100, 100, 100, 100,
+                                                                                   100, 100, 100, 100, 100};
+
+          auto RenderCurrencyTable = [&](const char* tableId, const CurrencyRow* rows, size_t count) {
+            if (
+              ImGui::BeginTable(
+                tableId, 4, ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp
+              )
+            ) {
+              ImGui::TableSetupColumn("Currency", ImGuiTableColumnFlags_WidthStretch);
+              ImGui::TableSetupColumn("Current", ImGuiTableColumnFlags_WidthFixed, 70.0f);
+              ImGui::TableSetupColumn("Amount", ImGuiTableColumnFlags_WidthFixed, 120.0f);
+              ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthFixed, 115.0f);
+              ImGui::TableHeadersRow();
+
+              for (size_t i = 0; i < count; ++i) {
+                const auto& row      = rows[i];
+                const int   idx      = static_cast<int>(row.type);
+                int&        inputVal = s_CurrencyAmount[idx];
+
+                ImGui::TableNextRow();
+                ImGui::PushID(idx);
+
+                ImGui::TableSetColumnIndex(0);
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(row.label);
+
+                ImGui::TableSetColumnIndex(1);
+                int32_t cur = Features::Currency::GetCurrency(row.type);
+                if (cur >= 0)
+                  ImGui::Text("%d", cur);
+                else
+                  ImGui::TextUnformatted("--");
+
+                ImGui::TableSetColumnIndex(2);
+                ImGui::SetNextItemWidth(-1.0f);
+                ImGui::InputInt("##amt", &inputVal, 10, 100);
+                if (inputVal < 0)
+                  inputVal = 0;
+                if (inputVal > Features::Currency::kMaxCurrencyValue)
+                  inputVal = Features::Currency::kMaxCurrencyValue;
+
+                ImGui::TableSetColumnIndex(3);
+                if (ImGui::Button("Set", ImVec2(48, 0)))
+                  Features::Currency::SetCurrency(row.type, inputVal);
+                ImGui::SameLine();
+                if (ImGui::Button("+Add", ImVec2(54, 0)))
+                  Features::Currency::AddCurrency(row.type, inputVal);
+
+                ImGui::PopID();
+              }
+
+              ImGui::EndTable();
+            }
+          };
+
+          if (ImGui::CollapsingHeader("Stones & Consumables", ImGuiTreeNodeFlags_DefaultOpen)) {
+            static constexpr CurrencyRow kPrimaryRows[] = {
+              {CurrencyType::SoulStone,           "Soul Stones"           },
+              {CurrencyType::BlueStone,           "Sapphires"             },
+              {CurrencyType::RedStone,            "Rubies"                },
+              {CurrencyType::WeaponUpgradeTicket, "Weapon Enhancer Ticket"},
+              {CurrencyType::RebornCard,          "Resurrection Card"     },
+              {CurrencyType::Fertilizer,          "Fertilizer"            },
+              {CurrencyType::ProbationTicket,     "Trial Ticket"          },
+            };
+            RenderCurrencyTable("CurrencyPrimaryTable", kPrimaryRows, sizeof(kPrimaryRows) / sizeof(kPrimaryRows[0]));
           }
-          if (ImGui::IsItemHovered())
-            ImGui::SetTooltip(
-              "Sets Soul Stones, Sapphires, Rubies, Tickets, Revive Cards, Fertilizer,\n"
-              "Universal Hero/Skin Fragments, Pet Food/Toys, Mirage Pass Keys,\n"
-              "Purification Solution, Gacha Coins, and Season Coins to 99,999.\n"
-              "Use this inside the lobby, then buy something and relog in order to trigger a save."
+
+          if (
+            ImGui::CollapsingHeader(
+              "Fragments, Pets & Events (Carefull dealth with this)", ImGuiTreeNodeFlags_DefaultOpen
+            )
+          ) {
+            static constexpr CurrencyRow kResourceRows[] = {
+              {CurrencyType::UniversalHeroFragment, "Universal Hero Fragment"},
+              {CurrencyType::SkinFragment,          "Skin Fragment"          },
+              {CurrencyType::PetFood,               "Pet Food"               },
+              {CurrencyType::PetToy,                "Pet Toy"                },
+              {CurrencyType::MiragePassKey,         "Mirage Pass Key"        },
+              {CurrencyType::PurificationSolution,  "Purification Solution"  },
+              {CurrencyType::GachaCoin,             "Gacha Coin"             },
+              {CurrencyType::SeasonCoin,            "Season Coin"            },
+            };
+            RenderCurrencyTable(
+              "CurrencyResourceTable", kResourceRows, sizeof(kResourceRows) / sizeof(kResourceRows[0])
             );
+          }
 
           ImGui::EndChild();
           ImGui::EndTabItem();
