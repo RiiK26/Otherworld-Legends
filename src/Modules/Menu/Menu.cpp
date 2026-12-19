@@ -13,6 +13,8 @@
 #include "../../Features/Player/GodMode.hpp"
 #include "../../Features/Player/SetExp.hpp"
 #include "../../Features/Economy/Currency.hpp"
+#include "../../Features/Economy/LuckyDecomposer.hpp"
+#include "../../Features/Economy/DailyTasks.hpp"
 #include "../../Features/AntiCheat/AntiCheat.hpp"
 #include "../../Features/Tools/SignatureDumper.hpp"
 
@@ -77,6 +79,8 @@ namespace Menu
             fGodModeSpeedMultiplier = SafeParseFloat(value, fGodModeSpeedMultiplier);
           else if (key == ("no_cooldown"))
             bNoCooldown = (value == "1");
+          else if (key == ("lucky_decomposer"))
+            bLuckyDecomposer = (value == "1");
         }
       }
     }
@@ -95,6 +99,7 @@ namespace Menu
     out << ("god_mode_damage_val=") << fGodModeDamage << "\n";
     out << ("god_mode_speed_val=") << fGodModeSpeedMultiplier << "\n";
     out << ("no_cooldown=") << (bNoCooldown ? "1" : "0") << "\n";
+    out << ("lucky_decomposer=") << (bLuckyDecomposer ? "1" : "0") << "\n";
   }
 
   typedef HRESULT(__stdcall* Present_t)(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT Flags);
@@ -295,6 +300,23 @@ namespace Menu
         // Economy Tab menu
         if (ImGui::BeginTabItem("Economy")) {
           ImGui::BeginChild("EconomyChild", ImVec2(0, -65), false, 0);
+
+          ImGui::Checkbox("Always Lucky Decomposer", &Config.bLuckyDecomposer);
+          if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Forces the lobby Decomposer slot rolls to always hit the 1.4x max payout.");
+
+          if (ImGui::Button("Complete Commissions##CompleteCommissions")) {
+            Features::Economy::DailyTasks::CompleteCommissions();
+          }
+          if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Instantly completes all active Daily Box / Commission Board missions.");
+          ImGui::SameLine();
+          if (ImGui::Button("Complete Daily Tasks##CompleteDailyTasks")) {
+            Features::Economy::DailyTasks::CompleteDailyTasks();
+          }
+          if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Instantly completes all Daily Activity / Mirage Pass daily tasks.");
+          ImGui::Separator();
 
           ImGui::TextWrapped(
             "Use inside the lobby. Static stones/consumables persist after spending something and relogging."
@@ -651,6 +673,7 @@ namespace Menu
   {
     // Feature Ticks
     Features::GodMode::OnTick();
+    Features::Economy::LuckyDecomposer::OnTick();
     Features::AntiCheat::OnTick();
 
     ID3D11Device* pD11 = nullptr;

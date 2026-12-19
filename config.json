@@ -415,6 +415,18 @@
 			"class": "Monster",
 			"type": "Body",
 			"index": 0
+		},
+		{
+			"name": "DecompositionMachine_percentArray",
+			"class": "DecompositionMachine",
+			"type": "Single[]",
+			"index": 0
+		},
+		{
+			"name": "Skill_fixedCountdown",
+			"class": "Skill",
+			"type": "Nullable`1",
+			"index": 0
 		}
 	]
 }

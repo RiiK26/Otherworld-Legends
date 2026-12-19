@@ -213,9 +213,32 @@ namespace Features
       // === No Cooldown ===
       auto SetCooldownFixed = [](void* cdObj, bool fixed, float val = 0.0f) {
         if (cdObj) {
-          WriteBool(cdObj, Offsets::MultiFloat_fixedValue, fixed);
           if (fixed)
             WriteFloat(cdObj, Offsets::MultiFloat_fixedValue + 4, val);
+          WriteBool(cdObj, Offsets::MultiFloat_fixedValue, fixed);
+        }
+      };
+
+      // Dodge/Dash lives in body.skillList[1] and is excluded from Body.skillCooldownFlowRate.
+      auto SetDodgeCooldownFixed = [&](bool fixed, float val = 0.01f) {
+        void* skillList = ReadPtr(body, Offsets::Body_skillList);
+        if (!IsValidPtr(skillList))
+          return;
+        int size = *reinterpret_cast<int*>(reinterpret_cast<uintptr_t>(skillList) + Offsets::CLR::List_size);
+        if (size <= 1)
+          return;
+        void* items = ReadPtr(skillList, Offsets::CLR::List_items);
+        if (!IsValidPtr(items))
+          return;
+        int arrLen = *reinterpret_cast<int*>(reinterpret_cast<uintptr_t>(items) + Offsets::CLR::Array_length);
+        if (arrLen <= 1)
+          return;
+        void* dodgeSkill =
+          *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(items) + Offsets::CLR::Array_data + sizeof(void*));
+        if (IsValidPtr(dodgeSkill)) {
+          if (fixed)
+            WriteFloat(dodgeSkill, Offsets::Skill_fixedCountdown + 4, val);
+          WriteBool(dodgeSkill, Offsets::Skill_fixedCountdown, fixed);
         }
       };
 
@@ -224,6 +247,7 @@ namespace Features
         SetCooldownFixed(ReadPtr(body, Offsets::Body_exSkillCooldown), true, 0.0f);
         SetCooldownFixed(ReadPtr(body, Offsets::Body_weaponSkillCooldown), true, 0.0f);
         SetCooldownFixed(ReadPtr(body, Offsets::Body_skillCooldownFlowRate), true, 999.0f);
+        SetDodgeCooldownFixed(true, 0.01f);
         s_WasNoCooldown = true;
       }
       else if (s_WasNoCooldown) {
@@ -231,6 +255,7 @@ namespace Features
         SetCooldownFixed(ReadPtr(body, Offsets::Body_exSkillCooldown), false);
         SetCooldownFixed(ReadPtr(body, Offsets::Body_weaponSkillCooldown), false);
         SetCooldownFixed(ReadPtr(body, Offsets::Body_skillCooldownFlowRate), false);
+        SetDodgeCooldownFixed(false);
         s_WasNoCooldown = false;
       }
     }
@@ -249,6 +274,22 @@ namespace Features
             WriteBool(character, Offsets::Character_isBlockDamage, false);
             WriteBool(body, Offsets::Body_isTyrants, false);
             WriteBool(body, Offsets::Body_isStiffRes, false);
+          }
+
+          if (void* skillList = ReadPtr(body, Offsets::Body_skillList)) {
+            int size = *reinterpret_cast<int*>(reinterpret_cast<uintptr_t>(skillList) + Offsets::CLR::List_size);
+            if (size > 1) {
+              if (void* items = ReadPtr(skillList, Offsets::CLR::List_items)) {
+                int arrLen = *reinterpret_cast<int*>(reinterpret_cast<uintptr_t>(items) + Offsets::CLR::Array_length);
+                if (arrLen > 1) {
+                  void* dodgeSkill = *reinterpret_cast<void**>(
+                    reinterpret_cast<uintptr_t>(items) + Offsets::CLR::Array_data + sizeof(void*)
+                  );
+                  if (IsValidPtr(dodgeSkill))
+                    WriteBool(dodgeSkill, Offsets::Skill_fixedCountdown, false);
+                }
+              }
+            }
           }
         }
       }

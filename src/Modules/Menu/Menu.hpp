@@ -18,6 +18,9 @@ namespace Menu
     float fGodModeSpeedMultiplier = 10.0f;
     bool  bNoCooldown             = false;
 
+    // === Economy ===
+    bool bLuckyDecomposer         = false;
+
     void LoadConfig();
     void SaveConfig();
   };

@@ -22,6 +22,14 @@ namespace Offsets
     constexpr int String_length      = 0x10;
     constexpr int String_chars       = 0x14;
 
+    // System.Array<T>
+    constexpr int Array_length       = 0x18;
+    constexpr int Array_data         = 0x20;
+
+    // System.Collections.Generic.List<T>
+    constexpr int List_items         = 0x10;
+    constexpr int List_size          = 0x18;
+
     // System.Collections.Generic.Dictionary<TKey, TValue>
     constexpr int Dictionary_entries = 0x18;
     constexpr int Dictionary_count   = 0x20;
@@ -89,6 +97,10 @@ namespace Offsets
   // ===== Weapon =====
   constexpr int Weapon_damage                            = 0x78;  // System.Single
 
+  // ===== Skill =====
+  constexpr int Skill_fixedCountdown                     = 0x90;  // Nullable<float> (hasValue at +0x90, value at +0x94)
+  constexpr int Skill_coolDownDodgeOffset                = 0x9C;  // System.Single
+
   // ===== DamageMessage =====
   constexpr int DamageMessage_isCrit                     = 0x1F;  // System.Boolean
   constexpr int DamageMessage_damage                     = 0x24;  // System.Single
@@ -132,35 +144,39 @@ namespace Offsets
   }  // namespace ResourceTag
 
   // ===== Ive.Countdown =====
-  constexpr int Countdown_interval          = 0x18;  // System.Single
-  constexpr int Countdown_isFreeze          = 0x1C;  // System.Boolean
-  constexpr int Countdown_isPause           = 0x24;  // System.Boolean
+  constexpr int Countdown_interval                = 0x18;  // System.Single
+  constexpr int Countdown_isFreeze                = 0x1C;  // System.Boolean
+  constexpr int Countdown_isPause                 = 0x24;  // System.Boolean
 
   // ===== Ive.Properties =====
-  constexpr int Properties_baseProperty     = 0x10;  // Dictionary<string, float>*
+  constexpr int Properties_baseProperty           = 0x10;  // Dictionary<string, float>*
 
   // ===== MultiFloat =====
-  constexpr int MultiFloat_minValue         = 0x10;  // System.Single
-  constexpr int MultiFloat_fixedValue       = 0x14;  // Nullable<float> (hasValue at +0x14, value at +0x18)
-  constexpr int MultiFloat_handlerList      = 0x20;  // List<ReferenceFloat>*
+  constexpr int MultiFloat_minValue               = 0x10;  // System.Single
+  constexpr int MultiFloat_fixedValue             = 0x14;  // Nullable<float> (hasValue at +0x14, value at +0x18)
+  constexpr int MultiFloat_handlerList            = 0x20;  // List<ReferenceFloat>*
 
   // ===== MultiBool =====
-  constexpr int MultiBool_value             = 0x10;  // System.Boolean
-  constexpr int MultiBool_handlerList       = 0x18;  // List<RefBool>*
+  constexpr int MultiBool_value                   = 0x10;  // System.Boolean
+  constexpr int MultiBool_handlerList             = 0x18;  // List<RefBool>*
 
   // ===== EncryptValue =====
-  constexpr int EncryptValue_value          = 0x10;  // System.Int32 (_showValue)
-  constexpr int EncryptValue_encrypted      = 0x14;  // System.Int32 (mValue = value ^ key)
-  constexpr int EncryptValue_key            = 0x18;  // System.Int32 (encryptKey)
+  constexpr int EncryptValue_value                = 0x10;  // System.Int32 (_showValue)
+  constexpr int EncryptValue_encrypted            = 0x14;  // System.Int32 (mValue = value ^ key)
+  constexpr int EncryptValue_key                  = 0x18;  // System.Int32 (encryptKey)
 
   // ===== IL2CPP Core =====
-  constexpr int Class_staticFields          = 0xB8;  // void* (pointer to static fields)
+  constexpr int Class_staticFields                = 0xB8;  // void* (pointer to static fields)
 
   // ===== GameProcess (singleton — holds HeroRunningData) =====
   // GameProcess.singleton is a static field
-  constexpr int GameProcess_heroRunningData = 0x08;  // HeroRunningData* (static offset within class)
+  constexpr int GameProcess_heroRunningData       = 0x08;  // HeroRunningData* (static offset within class)
+
+  // ===== DecompositionMachine =====
+  // DecompositionMachine.singleton is a STATIC field at offset 0x0
+  constexpr int DecompositionMachine_percentArray = 0xF0;  // System.Single[]*
 
   // ===== Monster =====
-  constexpr int Monster_body                = 0x30;  // Body*
+  constexpr int Monster_body                      = 0x30;  // Body*
 
 }  // namespace Offsets

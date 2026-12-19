@@ -11,8 +11,8 @@ Use this skill whenever *Otherworld Legends* receives a game patch or when a fea
 
 - **AOT vs HybridCLR split**:
   - Native/engine code (`UnityEngine.*`, IL2CPP runtime) lives in `GameAssembly.dll` + `Otherworld Legends_Data/il2cpp_data/Metadata/global-metadata.dat`.
-  - Game logic (`Hero`, `Body`, `Character`, `Weapon`, `Archive/PlayerArchive`, `EncryptValue`, etc.) lives in the HybridCLR hot-update assembly (`GameLogic.dll`), which is loaded dynamically at runtime.
-  - Because hot-update methods are IL-interpreted, native AOB hooking (`HOOK_SIGNATURE`) only works on AOT/Unity methods; game logic features either patch fields via `Offsets.hpp`, read `m_pStaticFields` (`Offsets::Class_staticFields`), or invoke managed methods on Unity's main thread via `IL2CPP::Class::Utils::RuntimeInvoke` inside an AOT `UnityEngine.Time` hook (`SetExp`, `Currency`).
+  - Game logic (`Hero`, `Body`, `Character`, `Weapon`, `Skill`, `Archive/PlayerArchive`, `DecompositionMachine`, `DailyActivityComponent`, `ECSV.Components.DailyBoxComponent`, `EncryptValue`, etc.) lives in the HybridCLR hot-update assembly (`GameLogic.dll`), which is loaded dynamically at runtime.
+  - Because hot-update methods are IL-interpreted, native AOB hooking (`HOOK_SIGNATURE`) only works on AOT/Unity methods; game logic features either patch fields via `Offsets.hpp`, read `m_pStaticFields` (`Offsets::Class_staticFields`), or invoke managed methods on Unity's main thread via `IL2CPP::Class::Utils::RuntimeInvoke` inside distinct AOT `UnityEngine.Time` hooks (`Currency` -> `get_deltaTime`, `SetExp` -> `get_time`, `DailyTasks` -> `get_unscaledDeltaTime`).
   - Check `AdventureLevelCfgUtils.GetMaxLevel()` against `kMaxSupportedLevel` in `src/Features/Player/SetExp.cpp` whenever a patch changes the Adventure Level cap.
 - **Common reasons a feature breaks after a game patch**:
   1. **Field offsets shifted** because fields were added/removed/reordered in a class (e.g., `PlayerArchive`, `Character`, `Body`).
@@ -48,7 +48,7 @@ When a feature still fails or a class is not found by `SignatureDumper`:
      - **Field order & offsets**: Reconcile `config.json` rules (`type` + `index`) and `Offsets.hpp` constants.
      - **Method IL** (e.g., `EncryptValue.SetValue`, `EncryptValue.GetValue`, `EncryptValue.IsLegal`, `PlayerArchive.set_SoulStoneCount`): Verify the exact encryption formula, anti-cheat triggers (`isCheated`), and whether UI/save dictionaries (`_resourceDic`, `ResourceArchiveUnit`) are involved.
 3. **Verify working features too**:
-   - Even when a feature like `GodMode.cpp` still works, cross-check `Character`, `Hero`, `Body`, `Weapon`, and `MultiFloat` fields in `Offsets.hpp` and `config.json` against the new build so `SignatureDumper` stays accurate.
+   - Even when a feature like `GodMode.cpp` still works, cross-check `Character`, `Hero`, `Body`, `Weapon`, `Skill`, `MultiFloat`, and `DecompositionMachine` fields in `Offsets.hpp` and `config.json`, plus managed method signatures used by `SetExp` and `DailyTasks` (`AdventureLevelArchive`, `ECSV.Components.DailyBoxComponent`, `DailyBoxArchive`, `DailyActivityComponent`), so `SignatureDumper` and main-thread hooks stay accurate.
 
 ## 4. Update Code & Configuration
 

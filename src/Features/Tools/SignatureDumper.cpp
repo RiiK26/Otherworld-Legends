@@ -172,6 +172,14 @@ namespace Features
       ProcessField("EncryptValue_key", "EncryptValue", Offsets::EncryptValue_key, rules);
       ProcessField("EncryptValue_encrypted", "EncryptValue", Offsets::EncryptValue_encrypted, rules);
 
+      // Skill
+      ProcessField("Skill_fixedCountdown", "Skill", Offsets::Skill_fixedCountdown, rules);
+
+      // DecompositionMachine
+      ProcessField(
+        "DecompositionMachine_percentArray", "DecompositionMachine", Offsets::DecompositionMachine_percentArray, rules
+      );
+
       // Monster
       ProcessField("Monster_body", "Monster", Offsets::Monster_body, rules);
 
