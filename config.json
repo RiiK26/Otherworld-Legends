@@ -1,6 +1,6 @@
 {
 	"projectName": "Otherworld-Legends",
-	"version": "3.9.0.1",
+	"version": "3.9.0.2",
 	"structural_signatures": [
 		{
 			"name": "Character_minMoveSpeed",

@@ -12,7 +12,8 @@ Use this skill whenever *Otherworld Legends* receives a game patch or when a fea
 - **AOT vs HybridCLR split**:
   - Native/engine code (`UnityEngine.*`, IL2CPP runtime) lives in `GameAssembly.dll` + `Otherworld Legends_Data/il2cpp_data/Metadata/global-metadata.dat`.
   - Game logic (`Hero`, `Body`, `Character`, `Weapon`, `Archive/PlayerArchive`, `EncryptValue`, etc.) lives in the HybridCLR hot-update assembly (`GameLogic.dll`), which is loaded dynamically at runtime.
-  - Because hot-update methods are IL-interpreted, native AOB hooking (`HOOK_SIGNATURE`) only works on AOT/Unity methods; game logic features patch fields via `Offsets.hpp` or read `m_pStaticFields` (`Offsets::Class_staticFields`).
+  - Because hot-update methods are IL-interpreted, native AOB hooking (`HOOK_SIGNATURE`) only works on AOT/Unity methods; game logic features either patch fields via `Offsets.hpp`, read `m_pStaticFields` (`Offsets::Class_staticFields`), or invoke managed methods on Unity's main thread via `IL2CPP::Class::Utils::RuntimeInvoke` inside an AOT `UnityEngine.Time` hook (`SetExp`, `Currency`).
+  - Check `AdventureLevelCfgUtils.GetMaxLevel()` against `kMaxSupportedLevel` in `src/Features/Player/SetExp.cpp` whenever a patch changes the Adventure Level cap.
 - **Common reasons a feature breaks after a game patch**:
   1. **Field offsets shifted** because fields were added/removed/reordered in a class (e.g., `PlayerArchive`, `Character`, `Body`).
   2. **Field encryption or wrapper changed** (e.g., `EncryptValue` field order `_showValue` / `mValue` / `encryptKey` or XOR logic).

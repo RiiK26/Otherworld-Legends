@@ -457,11 +457,6 @@ namespace Features
       SetCurrency(type, ClampAmount(static_cast<int64_t>(current) + static_cast<int64_t>(delta)));
     }
 
-    void OnTick()
-    {
-      // No continuous ticking needed for Lobby Currency; updates are triggered per user action
-    }
-
     void Initialize()
     {
       s_HasPendingResource.store(false, std::memory_order_release);

@@ -31,7 +31,6 @@ namespace Features
 
     void Initialize();
     void Uninitialize();
-    void OnTick();
     int32_t GetCurrency(CurrencyType type);
     void SetCurrency(CurrencyType type, int32_t amount);
     void AddCurrency(CurrencyType type, int32_t delta);

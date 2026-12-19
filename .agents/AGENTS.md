@@ -20,16 +20,29 @@
 - `src/Modules/Hooks/` — Hook macros (`Hooks.hpp`), feature registration (`Hooks.cpp`), centralized offsets (`Offsets.hpp`), engine AOB signatures (`Signatures.hpp`)
 - `src/Modules/Il2CppResolver/` — Dynamic IL2CPP runtime resolution (`IL2CPP_Resolver.hpp`, `API/Class.hpp` supporting `Outer/Nested` class paths)
 - `src/Modules/Menu/` — DX11/DX12 `Present` hook, `WndProc` input routing, ImGui tabs, `config.txt` load/save (`Menu.hpp`, `Menu.cpp`)
-- `src/Features/<Domain>/` — Feature modules synced 1:1 with ImGui tabs (`Player`, `Economy`, `Tools`, `AntiCheat`)
+- `src/Features/<Domain>/` — Feature modules synced 1:1 with ImGui tabs:
+  - `Player/` — `GodMode.{hpp,cpp}` (damage-block invincibility, damage/speed/cooldowns), `SetExp.{hpp,cpp}` (Adventure Level EXP via `AdventureLevelArchive`)
+  - `Economy/` — `Currency.{hpp,cpp}` (per-currency balance editor for `EncryptValue` fields and `_resourceDic`)
+  - `AntiCheat/` — `AntiCheat.{hpp,cpp}` (clears `Archive/PlayerArchive.isCheated`)
+  - `Tools/` — `SignatureDumper.{hpp,cpp}` (runtime offset validation & `Offsets.hpp` generator)
 - `config.json` — Baseline game version (`version`, consumed by `CMakeLists.txt` as `PROJECT_VERSION`) and structural field signature rules
 
 ## Code Conventions & Boundaries
 - **Modular Architecture**: 1 feature = 1 `.hpp`/`.cpp` pair inside `src/Features/<Domain>/`. No god files.
 - **UI/Feature Sync**: `src/Features/<Domain>/` directories MUST map 1:1 with the ImGui tab names in `src/Modules/Menu/Menu.cpp` (e.g., `Player`, `Economy`, `Tools`).
-- **HybridCLR Architecture**: Game logic classes (`Hero`, `Body`, `Character`, `Archive/PlayerArchive`, `EncryptValue`, etc.) are IL-interpreted via HybridCLR (`GameLogic.dll`) at runtime, not AOT-compiled in `GameAssembly.dll`. Prefer per-tick field patching from `Present` for game logic; reserve `HOOK_SIGNATURE` / `HOOK_METHOD` for AOT Unity engine or native methods.
-- **Centralized Offsets**: Keep all field offsets in `src/Modules/Hooks/Offsets.hpp` and matching rules in `config.json` (used by `src/Features/Tools/SignatureDumper.cpp`). Place C# runtime/CLR internals (`System.String`, `Dictionary`) under `Offsets::CLR`. Never scatter raw magic offsets across feature files or call `IL2CPP::Class::Utils::GetFieldOffset` inside tick loops.
-- **Nested Types & Early Injection**: Use `"Outer/Nested"` syntax with `IL2CPP::Class::Find` for nested C# classes (e.g., `"Archive/PlayerArchive"`). When caching resolved `Il2CppClass*` pointers, support throttled lazy re-resolution if `nullptr` at `Initialize()` time, because HybridCLR hot-update assemblies may load after DLL attach.
-- **Tick Loop Performance & Memory**: `OnTick()` runs every frame in `Present`. Never write memory unconditionally (`*ptr = value`); always check first (`if (*ptr != value) { *ptr = value; }`) to avoid unnecessary page dirtying. Cache expensive pointer/dictionary lookups with reallocation invalidation, and avoid `VirtualQuery` in per-frame ticks.
+- **HybridCLR Architecture & Main-Thread Invocation**:
+  - Game logic (`Hero`, `Body`, `Character`, `Archive/PlayerArchive`, `AdventureLevelArchive`, `EncryptValue`, etc.) runs IL-interpreted via HybridCLR (`GameLogic.dll`), not AOT-compiled in `GameAssembly.dll`.
+  - Prefer check-before-write field patching for simple state (`GodMode`, `AntiCheat`), and reserve `HOOK_SIGNATURE` / `HOOK_METHOD` / `IL2CPP::ResolveUnityMethod` for AOT Unity engine or native methods.
+  - Never call a HybridCLR method pointer obtained from `GetMethodPointer` directly or call managed methods from the `Present` render thread. Always resolve `il2cppMethodInfo*` via `GetMethodInfo`, queue inputs atomically from UI, invoke on the Unity main thread via `IL2CPP::Class::Utils::RuntimeInvoke` inside an AOT `UnityEngine.Time` hook (`const void* method` forwarded to original), and cache readouts in `std::atomic` for ImGui.
+- **In-Game Level Distinctions**:
+  - `AdventureLevelArchive` backs lobby **Chronicles of Adventures** (max level `30`). When adding EXP in `SetExp`, invoke `AddExp` (`ToAddExp`) without calling `SyncViewArchiveByRealArchive()` immediately so opening Chronicles of Adventures animates and unlocks level rewards properly.
+  - In-match portrait digit in `PlayerMainUI` is `RuntimeDifficultLevel` (difficulty), and `BackpackPropertiesCanvasUI` shows per-hero `HeroArchive` level—neither reads `AdventureLevelArchive`.
+- **Centralized Offsets**: Keep all field offsets in `src/Modules/Hooks/Offsets.hpp` and matching rules in `config.json`. Place CLR runtime internals under `Offsets::CLR`. Never scatter raw magic offsets across features or call `GetFieldOffset` inside tick loops.
+- **Nested Types & Early Injection**: Use `"Outer/Nested"` syntax with `IL2CPP::Class::Find` (e.g., `"Archive/PlayerArchive"`, `"AnyTable/AdventureLevelCfgUtils"`). Cache resolved class/method pointers with throttled lazy re-resolution when `nullptr` because HybridCLR loads hot-update assemblies after DLL attach.
+- **Tick Loop & Hook Performance**:
+  - Return early in `OnTick()` when all toggles are inactive and no state needs restoration (`GodMode`). Prefer `Character_isBlockDamage` over overwriting `currentHealth`/`currentShield` to avoid fighting engine clamps.
+  - Never write memory unconditionally; always check first (`if (*ptr != value)`). Cache static tables (e.g. `GetFixNeedExp` in `SetExp`) and `_resourceDic` slots (`Currency`).
+  - Guard main-thread `Time` hooks with a relaxed atomic load before `exchange`, gate UI stat refreshes behind `Menu::Config.bMenuOpen`, and throttle using elapsed Unity float time rather than call-count modulo.
 - **Config & Toggles**: Store persistent feature toggles and parameters in `Menu::ConfigData` and serialize them via `config.txt` next to the DLL.
 - **Initialization**: Every feature must expose `Initialize()` and `Uninitialize()` and register them in `src/Modules/Hooks/Hooks.cpp`.
 - **Portability & Privacy**: Never commit local machine/host filesystem paths, Steam library paths, or user-specific directories into rules, skills, or source files.

@@ -1,9 +1,26 @@
 #include <windows.h>
+#include <atomic>
 #include <thread>
 #include "Modules/Il2CppResolver/IL2CPP_Resolver.hpp"
 #include "Modules/Hooks/Hooks.hpp"
 #include "Modules/Menu/Menu.hpp"
 #include "MinHook.h"
+
+namespace
+{
+  std::atomic<bool> g_CleanedUp{false};
+
+  void CleanupAll()
+  {
+    if (g_CleanedUp.exchange(true, std::memory_order_acq_rel))
+      return;
+
+    MH_DisableHook(MH_ALL_HOOKS);
+    Hooks::Uninitialize();
+    Menu::Uninitialize();
+    MH_Uninitialize();
+  }
+}  // namespace
 
 void MainThread(HMODULE hModule)
 {
@@ -26,29 +43,9 @@ void MainThread(HMODULE hModule)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
 
-  MH_DisableHook(MH_ALL_HOOKS);
-
-  Hooks::Uninitialize();
-  Menu::Uninitialize();
-
-  MH_Uninitialize();
-
+  CleanupAll();
   FreeLibraryAndExitThread(hModule, 0);
 }
-
-void NTAPI TlsCallback(PVOID DllHandle, DWORD Reason, PVOID Reserved)
-{
-  if (Reason == DLL_PROCESS_ATTACH) { }
-}
-
-#ifdef _MSC_VER
-  #pragma section(".CRT$XLB", read)
-__declspec(allocate(".CRT$XLB")) PIMAGE_TLS_CALLBACK pTlsCallback = TlsCallback;
-#else
-extern "C" {
-__attribute__((section(".CRT$XLB"), used)) PIMAGE_TLS_CALLBACK pTlsCallback = TlsCallback;
-}
-#endif
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved)
 {
@@ -62,8 +59,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
     break;
   case DLL_PROCESS_DETACH :
     if (lpReserved == nullptr) {
-      Hooks::Uninitialize();
-      MH_Uninitialize();
+      CleanupAll();
     }
     break;
   }

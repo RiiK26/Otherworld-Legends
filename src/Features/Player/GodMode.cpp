@@ -8,8 +8,7 @@
  *   3. Patch _currentHealth, _isBlockDamage, etc.
  *
  * Features controlled by Menu::Config toggles:
- *   - Infinite HP:     Continuously set _currentHealth to max
- *   - Block Damage:    Set _isBlockDamage = true
+ *   - Infinite HP:     Set _isBlockDamage = true (blocks incoming damage) + anti-stagger
  *   - High Damage:     Write large value to uDamage USystem base
  *   - Fast Move Speed: Multiply Character.uMoveSpeed base
  *   - Always Crit:     Set uCrit base to 100%
@@ -28,8 +27,7 @@ namespace Features
   namespace GodMode
   {
     // Cached pointers — resolved once, validated each tick
-    static void* s_HeroClass        = nullptr;
-    static void* s_GameProcessClass = nullptr;
+    static void* s_HeroClass = nullptr;
 
     static bool IsValidPtr(void* p)
     {
@@ -43,14 +41,6 @@ namespace Features
       if (!IsValidPtr(obj))
         return nullptr;
       return *(void**) ((uintptr_t) obj + offset);
-    }
-
-    // Helper: read float at object + offset
-    static inline float ReadFloat(void* obj, int offset)
-    {
-      if (!IsValidPtr(obj))
-        return 0.0f;
-      return *(float*) ((uintptr_t) obj + offset);
     }
 
     // Helper: write float at object + offset
@@ -146,6 +136,22 @@ namespace Features
 
     void OnTick()
     {
+      static bool s_WasInfiniteHP = false;
+      static bool s_WasSpeed      = false;
+      static bool s_WasNoCooldown = false;
+
+      bool bActiveInfiniteHP      = Menu::Config.bGodMode && Menu::Config.bGodMode_InfiniteHP;
+      bool bActiveDamage          = Menu::Config.bGodMode && Menu::Config.bGodMode_Damage;
+      bool bActiveSpeed           = Menu::Config.bGodMode && Menu::Config.bGodMode_Speed;
+      bool bActiveNoCooldown      = Menu::Config.bGodMode && Menu::Config.bNoCooldown;
+
+      if (
+        !bActiveInfiniteHP && !bActiveDamage && !bActiveSpeed && !bActiveNoCooldown && !s_WasInfiniteHP && !s_WasSpeed
+        && !s_WasNoCooldown
+      ) {
+        return;
+      }
+
       void* hero = GetHeroSingleton();
       if (!IsValidPtr(hero))
         return;
@@ -160,18 +166,8 @@ namespace Features
       if (!IsValidPtr(character))
         return;
 
-      static bool s_WasInfiniteHP = false;
-      static bool s_WasSpeed      = false;
-      static bool s_WasNoCooldown = false;
-
-      bool bActiveInfiniteHP      = Menu::Config.bGodMode && Menu::Config.bGodMode_InfiniteHP;
-      bool bActiveSpeed           = Menu::Config.bGodMode && Menu::Config.bGodMode_Speed;
-      bool bActiveNoCooldown      = Menu::Config.bGodMode && Menu::Config.bNoCooldown;
-
-      // === Infinite HP / Invincible ===
+      // === Infinite HP (block incoming damage + stagger immunity) ===
       if (bActiveInfiniteHP) {
-        WriteFloat(character, Offsets::Character_currentHealth, 99999.0f);
-        WriteFloat(character, Offsets::Character_currentShield, 99999.0f);
         WriteBool(character, Offsets::Character_isBlockDamage, true);
         WriteBool(body, Offsets::Body_isTyrants, true);
         WriteBool(body, Offsets::Body_isStiffRes, true);
@@ -186,7 +182,7 @@ namespace Features
       }
 
       // === High Damage ===
-      if (Menu::Config.bGodMode && Menu::Config.bGodMode_Damage) {
+      if (bActiveDamage) {
         // Also modify dictionary to reflect visually in UI
         void* properties = ReadPtr(character, Offsets::Character_properties);
         if (properties) {

@@ -11,6 +11,7 @@
 #include <string>
 #include <sstream>
 #include "../../Features/Player/GodMode.hpp"
+#include "../../Features/Player/SetExp.hpp"
 #include "../../Features/Economy/Currency.hpp"
 #include "../../Features/AntiCheat/AntiCheat.hpp"
 #include "../../Features/Tools/SignatureDumper.hpp"
@@ -87,7 +88,6 @@ namespace Menu
     if (!out.is_open())
       return;
 
-    out << ("menu_open=") << (bMenuOpen ? "1" : "0") << "\n";
     out << ("god_mode=") << (bGodMode ? "1" : "0") << "\n";
     out << ("god_mode_infinite_hp=") << (bGodMode_InfiniteHP ? "1" : "0") << "\n";
     out << ("god_mode_damage=") << (bGodMode_Damage ? "1" : "0") << "\n";
@@ -252,6 +252,42 @@ namespace Menu
 
           ImGui::Checkbox("No Cooldown skills", &Config.bNoCooldown);
 
+          ImGui::Separator();
+          ImGui::Text("Set Player Exp)");
+          int advLevel  = Features::Player::SetExp::GetLevel();
+          int advMaxLv  = Features::Player::SetExp::GetMaxLevel();
+          int advExp    = Features::Player::SetExp::GetExp();
+          int advPend   = Features::Player::SetExp::GetPendingExp();
+          int expToNext = Features::Player::SetExp::GetExpToNextLevel();
+          int expToMax  = Features::Player::SetExp::GetExpToMaxLevel();
+          if (advLevel >= 0) {
+            ImGui::Text("Level: %d / %d  |  Exp: %d  |  Pending: %d", advLevel, advMaxLv, advExp, advPend);
+            if (expToMax == 0 && advPend == 0) {
+              ImGui::TextDisabled("Max Level Reached");
+            }
+            else if (expToMax >= 0) {
+              ImGui::TextDisabled("Need Next Lv: %d  |  Need Max (Lv %d): %d", expToNext, advMaxLv, expToMax);
+            }
+          }
+          else {
+            ImGui::TextDisabled("Level: N/A");
+          }
+
+          static int s_AddExpAmount = 1000;
+          ImGui::SetNextItemWidth(140.0f);
+          ImGui::InputInt("Exp Amount##SetExpAmount", &s_AddExpAmount, 100, 1000);
+          if (s_AddExpAmount < 1)
+            s_AddExpAmount = 1;
+          if (expToMax > 0 && s_AddExpAmount > expToMax)
+            s_AddExpAmount = expToMax;
+          else if (s_AddExpAmount > 999999)
+            s_AddExpAmount = 999999;
+          ImGui::SameLine();
+          if (ImGui::Button("+Add Exp##SetExpAdd") && expToMax != 0) {
+            Features::Player::SetExp::AddExp(s_AddExpAmount);
+          }
+          ImGui::TextDisabled("Tip: Open Chronicles of Adventures after +Add Exp to animate & unlock rewards.");
+
           ImGui::EndChild();
           ImGui::EndTabItem();
         }
@@ -344,7 +380,7 @@ namespace Menu
 
           if (
             ImGui::CollapsingHeader(
-              "Fragments, Pets & Events (Carefull dealth with this)", ImGuiTreeNodeFlags_DefaultOpen
+              "Fragments, Pets & Events (Carefull dealt with this)", ImGuiTreeNodeFlags_DefaultOpen
             )
           ) {
             static constexpr CurrencyRow kResourceRows[] = {
@@ -541,8 +577,6 @@ namespace Menu
 
       CreateRenderTargetDX12(pSwapChain, pDevice);
 
-      oWndProc = (WNDPROC) SetWindowLongPtr(window, GWLP_WNDPROC, (LONG_PTR) WndProc);
-
       SetupImGuiStyleAndConfig();
 
       ImGui_ImplWin32_Init(window);
@@ -617,7 +651,6 @@ namespace Menu
   {
     // Feature Ticks
     Features::GodMode::OnTick();
-    Features::Currency::OnTick();
     Features::AntiCheat::OnTick();
 
     ID3D11Device* pD11 = nullptr;
@@ -656,16 +689,15 @@ namespace Menu
 
     DXGI_SWAP_CHAIN_DESC sd;
     ZeroMemory(&sd, sizeof(sd));
-    sd.BufferCount                    = 1;
-    sd.BufferDesc.Format              = DXGI_FORMAT_R8G8B8A8_UNORM;
-    sd.BufferUsage                    = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    sd.OutputWindow                   = dummyWindow;
-    sd.SampleDesc.Count               = 1;
-    sd.Windowed                       = TRUE;
-    sd.SwapEffect                     = DXGI_SWAP_EFFECT_DISCARD;
+    sd.BufferCount                       = 1;
+    sd.BufferDesc.Format                 = DXGI_FORMAT_R8G8B8A8_UNORM;
+    sd.BufferUsage                       = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.OutputWindow                      = dummyWindow;
+    sd.SampleDesc.Count                  = 1;
+    sd.Windowed                          = TRUE;
+    sd.SwapEffect                        = DXGI_SWAP_EFFECT_DISCARD;
 
-    D3D_FEATURE_LEVEL featureLevels[] = {D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_10_0};
-    D3D_FEATURE_LEVEL featureLevel;
+    D3D_FEATURE_LEVEL featureLevels[]    = {D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_10_0};
 
     IDXGISwapChain*      pDummySwapChain = nullptr;
     ID3D11Device*        pDummyDevice    = nullptr;

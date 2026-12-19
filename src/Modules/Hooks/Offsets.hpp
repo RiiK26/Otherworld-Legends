@@ -1,5 +1,5 @@
 /*
- * Offsets.hpp — Otherworld Legends (v3.9.0.1)
+ * Offsets.hpp — Otherworld Legends (v3.9.0.2)
  *
  * Field offsets extracted via Cheat Engine mono data collector
  * from the HybridCLR-loaded GameLogic.dll assembly at runtime.

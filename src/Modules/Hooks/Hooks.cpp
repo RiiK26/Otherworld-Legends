@@ -1,6 +1,7 @@
 #include "Hooks.hpp"
 
 #include "../../Features/Player/GodMode.hpp"
+#include "../../Features/Player/SetExp.hpp"
 #include "../../Features/Economy/Currency.hpp"
 #include "../../Features/AntiCheat/AntiCheat.hpp"
 
@@ -17,6 +18,7 @@ void Hooks::Initialize()
 
   // Initialize modular features
   Features::GodMode::Initialize();
+  Features::Player::SetExp::Initialize();
   Features::Currency::Initialize();
   Features::AntiCheat::Initialize();
 }
@@ -24,6 +26,7 @@ void Hooks::Initialize()
 void Hooks::Uninitialize()
 {
   Features::GodMode::Uninitialize();
+  Features::Player::SetExp::Uninitialize();
   Features::Currency::Uninitialize();
   Features::AntiCheat::Uninitialize();
 
