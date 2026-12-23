@@ -12,9 +12,14 @@
 #include <sstream>
 #include "../../Features/Player/GodMode.hpp"
 #include "../../Features/Player/SetExp.hpp"
+#include "../../Features/Player/AsuraPower.hpp"
 #include "../../Features/Economy/Currency.hpp"
 #include "../../Features/Economy/LuckyDecomposer.hpp"
 #include "../../Features/Economy/DailyTasks.hpp"
+#include "../../Features/Unlock/Walkman.hpp"
+#include "../../Features/Unlock/BossSkills.hpp"
+#include "../../Features/Unlock/Achievements.hpp"
+#include "../../Features/Unlock/Statues.hpp"
 #include "../../Features/AntiCheat/AntiCheat.hpp"
 #include "../../Features/Tools/SignatureDumper.hpp"
 
@@ -81,6 +86,8 @@ namespace Menu
             bNoCooldown = (value == "1");
           else if (key == ("lucky_decomposer"))
             bLuckyDecomposer = (value == "1");
+          else if (key == ("free_store"))
+            bFreeStore = (value == "1");
         }
       }
     }
@@ -100,6 +107,7 @@ namespace Menu
     out << ("god_mode_speed_val=") << fGodModeSpeedMultiplier << "\n";
     out << ("no_cooldown=") << (bNoCooldown ? "1" : "0") << "\n";
     out << ("lucky_decomposer=") << (bLuckyDecomposer ? "1" : "0") << "\n";
+    out << ("free_store=") << (bFreeStore ? "1" : "0") << "\n";
   }
 
   typedef HRESULT(__stdcall* Present_t)(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT Flags);
@@ -293,6 +301,41 @@ namespace Menu
           }
           ImGui::TextDisabled("Tip: Open Chronicles of Adventures after +Add Exp to animate & unlock rewards.");
 
+          ImGui::Separator();
+          ImGui::Text("Power of Asura");
+          int32_t asuraPoints = Features::Player::AsuraPower::GetPoints();
+          if (asuraPoints >= 0) {
+            ImGui::Text("Points: %d / %d", asuraPoints, Features::Player::AsuraPower::kMaxPoints);
+          }
+          else {
+            ImGui::TextDisabled("Points: N/A");
+          }
+
+          static int s_AsuraAmount = 1000;
+          ImGui::SetNextItemWidth(140.0f);
+          ImGui::InputInt("##AsuraPowerAmt", &s_AsuraAmount, 100, 1000);
+          if (s_AsuraAmount < 0)
+            s_AsuraAmount = 0;
+          if (s_AsuraAmount > Features::Player::AsuraPower::kMaxPoints)
+            s_AsuraAmount = Features::Player::AsuraPower::kMaxPoints;
+
+          ImGui::SameLine();
+          if (ImGui::Button("Set##AsuraSet")) {
+            Features::Player::AsuraPower::SetPoints(s_AsuraAmount);
+          }
+          ImGui::SameLine();
+          if (ImGui::Button("+Add##AsuraAdd")) {
+            Features::Player::AsuraPower::AddPoints(s_AsuraAmount);
+          }
+          ImGui::SameLine();
+          if (ImGui::Button("Max (50000)##AsuraMax")) {
+            Features::Player::AsuraPower::MaxPoints();
+          }
+          if (ImGui::Button("Unlock All Asura Schemes (9/9)##AsuraSchemes")) {
+            Features::Player::AsuraPower::UnlockAllSchemes();
+          }
+          ImGui::TextDisabled("Cap: 50,000 points. Persists immediately; cannot drop below already-invested points.");
+
           ImGui::EndChild();
           ImGui::EndTabItem();
         }
@@ -305,6 +348,16 @@ namespace Menu
           if (ImGui::IsItemHovered())
             ImGui::SetTooltip("Forces the lobby Decomposer slot rolls to always hit the 1.4x max payout.");
 
+          ImGui::Checkbox("Free Lobby Shops", &Config.bFreeStore);
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+              "Sets lobby in-game currency shop & hero upgrade costs to 0 (Store stones/skills/styles, fragment "
+              "unlocks, NPC skins, Bar drinks, Garden seeds/plots, Season/Event exchange shops, Hero Level-Up, Naga "
+              "Power, Mythic Divinity, and Power of Asura reset/scheme costs; excludes real-money IAP). Reopen open "
+              "shop tabs to refresh displayed prices."
+            );
+          }
+
           if (ImGui::Button("Complete Commissions##CompleteCommissions")) {
             Features::Economy::DailyTasks::CompleteCommissions();
           }
@@ -315,7 +368,7 @@ namespace Menu
             Features::Economy::DailyTasks::CompleteDailyTasks();
           }
           if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("Instantly completes all Daily Activity / Mirage Pass daily tasks.");
+            ImGui::SetTooltip("Instantly completes all Daily Activity / Mirage Pass daily quest.");
           ImGui::Separator();
 
           ImGui::TextWrapped(
@@ -417,6 +470,66 @@ namespace Menu
             };
             RenderCurrencyTable(
               "CurrencyResourceTable", kResourceRows, sizeof(kResourceRows) / sizeof(kResourceRows[0])
+            );
+          }
+
+          ImGui::EndChild();
+          ImGui::EndTabItem();
+        }
+
+        // Unlock Tab menu
+        if (ImGui::BeginTabItem("Unlock")) {
+          ImGui::BeginChild("UnlockChild", ImVec2(0, -65), false, 0);
+
+          ImGui::TextWrapped("Use inside the lobby. Reopen open NPC or Achievement windows to refresh.");
+          ImGui::Spacing();
+
+          if (ImGui::Button("Unlock All Walkman Tapes##UnlockWalkman", ImVec2(-1, 30))) {
+            Features::Unlock::Walkman::UnlockAll();
+          }
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+              "Repairs the lobby Walkman (if locked) and unlocks all music tapes in AlbumConfig/AlbumName."
+            );
+          }
+
+          if (ImGui::Button("Unlock All Boss Skills (Khan)##UnlockBossSkills", ImVec2(-1, 30))) {
+            Features::Unlock::BossSkills::UnlockAll();
+          }
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+              "Unlocks all boss skills at Khan (ExSkillNPC) so you can equip any boss-skill starting weapon without "
+              "grinding parts."
+            );
+          }
+
+          if (ImGui::Button("Complete All Achievements##CompleteAchievements", ImVec2(-1, 30))) {
+            Features::Unlock::Achievements::CompleteAll();
+          }
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+              "Marks all achievements complete, saves in one flush, and syncs achievement skins & Steam achievements. "
+              "Use the in-game Claim All button on each page to collect Soul Stone rewards."
+            );
+          }
+
+          if (ImGui::Button("Unlock All Statues##UnlockStatues", ImVec2(-1, 30))) {
+            Features::Unlock::Statues::UnlockAll();
+          }
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+              "Unlocks all Achievement Room Boss, Monster (Level 3 Max), and Special/Anniversary statues. "
+              "Active statues in the room light up immediately; Special statues become placeable in Edit Mode."
+            );
+          }
+
+          if (ImGui::Button("Unlock Achievement Room Scenes##UnlockRoomScenes", ImVec2(-1, 30))) {
+            Features::Unlock::Statues::UnlockAllRoomScenes();
+          }
+          if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(
+              "Unlocks all Achievement Room floor/room scenes (FloorSkinConfigData) without gathering scene pieces. "
+              "Switch tabs or reopen Edit Mode to refresh."
             );
           }
 
