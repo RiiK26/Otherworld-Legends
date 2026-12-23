@@ -405,6 +405,43 @@ namespace IL2CPP
         );
       }
 
+      inline Unity::il2cppClass* GetObjectClass(void* m_pObj)
+      {
+        if (!m_pObj)
+          return nullptr;
+
+        if (Functions.m_ObjectGetClass) {
+          return reinterpret_cast<Unity::il2cppClass*(IL2CPP_CALLING_CONVENTION) (void*)>(Functions.m_ObjectGetClass)(
+            m_pObj
+          );
+        }
+
+        return reinterpret_cast<Unity::il2cppObject*>(m_pObj)->m_pClass;
+      }
+
+      inline int GetArrayElementSize(Unity::il2cppClass* m_pArrayClass)
+      {
+        if (!Functions.m_ArrayElementSize || !m_pArrayClass)
+          return -1;
+
+        return reinterpret_cast<int(IL2CPP_CALLING_CONVENTION)(void*)>(Functions.m_ArrayElementSize)(m_pArrayClass);
+      }
+
+      inline Unity::il2cppClass* GetElementClass(Unity::il2cppClass* m_pClass)
+      {
+        if (!m_pClass)
+          return nullptr;
+
+        if (Functions.m_ClassGetElementClass) {
+          return reinterpret_cast<Unity::il2cppClass*(IL2CPP_CALLING_CONVENTION) (void*)>(Functions
+                                                                                            .m_ClassGetElementClass)(
+            m_pClass
+          );
+        }
+
+        return m_pClass->m_pElementClass;
+      }
+
       inline bool TypeNameMatches(Unity::il2cppType* m_pType, const char* m_pExpectedName)
       {
         if (!m_pType || !m_pExpectedName)
