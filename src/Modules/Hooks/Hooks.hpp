@@ -78,4 +78,8 @@ namespace Hooks
 {
   void Initialize();
   void Uninitialize();
+
+  // Queues a one-shot callback to run on Unity's main thread (via Time::get_unscaledDeltaTime).
+  // Duplicate function pointers already queued are coalesced.
+  void QueueMainThread(void (*task)());
 }  // namespace Hooks
