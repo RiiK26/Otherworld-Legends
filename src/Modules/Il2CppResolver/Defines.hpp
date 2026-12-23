@@ -26,6 +26,9 @@
 #define IL2CPP_FIELD_STATIC_GET_VALUE              IL2CPP_RStr("il2cpp_field_static_get_value")
 #define IL2CPP_FIELD_STATIC_SET_VALUE              IL2CPP_RStr("il2cpp_field_static_set_value")
 #define IL2CPP_RUNTIME_INVOKE_EXPORT               IL2CPP_RStr("il2cpp_runtime_invoke")
+#define IL2CPP_OBJECT_GET_CLASS_EXPORT             IL2CPP_RStr("il2cpp_object_get_class")
+#define IL2CPP_ARRAY_ELEMENT_SIZE_EXPORT           IL2CPP_RStr("il2cpp_array_element_size")
+#define IL2CPP_CLASS_GET_ELEMENT_CLASS_EXPORT      IL2CPP_RStr("il2cpp_class_get_element_class")
 
 // Calling Convention
 #ifdef _WIN64
