@@ -49,6 +49,9 @@ namespace IL2CPP
     void* m_FieldStaticGetValue      = nullptr;
     void* m_FieldStaticSetValue      = nullptr;
     void* m_RuntimeInvoke            = nullptr;
+    void* m_ObjectGetClass           = nullptr;
+    void* m_ArrayElementSize         = nullptr;
+    void* m_ClassGetElementClass     = nullptr;
   };
   inline Functions_t Functions;
 }  // namespace IL2CPP
