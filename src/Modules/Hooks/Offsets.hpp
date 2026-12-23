@@ -135,12 +135,18 @@ namespace Offsets
   // ===== Archive/PlayerArchive/ResourceTag =====
   namespace ResourceTag
   {
-    constexpr int ExchangeablePieces  = 14;  // HP_HeroCommonPiece, SkinPiecesCount
-    constexpr int BattlePass          = 16;  // BattlePassLevelKey
-    constexpr int PetParadise         = 17;  // PP_FoodCount, PP_ToyCount
-    constexpr int GameData            = 32;  // ESRIdentifyTicketCount
-    constexpr int LimitedTimeMall     = 43;  // SeasonCoin
-    constexpr int ActivityIntegration = 50;  // GachaMachine202510_GachaCoinAmount
+    constexpr int Album                 = 2;   // Walkman music tapes (AlbumConfig/AlbumName)
+    constexpr int IllustratedMonster    = 4;   // Monster Illustrated Book kill counts (monster statues)
+    constexpr int SharedSkillMaterial   = 7;   // Khan/Ken boss skill parts
+    constexpr int SharedSkill           = 9;   // Khan/Ken unlocked boss skills
+    constexpr int AchievementRoomStatue = 13;  // Achievement Room boss/monster/special statues
+    constexpr int ExchangeablePieces    = 14;  // HP_HeroCommonPiece, SkinPiecesCount
+    constexpr int BattlePass            = 16;  // BattlePassLevelKey
+    constexpr int PetParadise           = 17;  // PP_FoodCount, PP_ToyCount
+    constexpr int FloorSkin             = 18;  // Achievement Room floor scenes (FloorSkinConfig)
+    constexpr int GameData              = 32;  // ESRIdentifyTicketCount
+    constexpr int LimitedTimeMall       = 43;  // SeasonCoin
+    constexpr int ActivityIntegration   = 50;  // GachaMachine202510_GachaCoinAmount
   }  // namespace ResourceTag
 
   // ===== Ive.Countdown =====
