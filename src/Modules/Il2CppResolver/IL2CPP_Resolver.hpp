@@ -508,6 +508,9 @@ namespace IL2CPP
       resolveOptional(&Functions.m_FieldStaticGetValue, {IL2CPP_FIELD_STATIC_GET_VALUE});
       resolveOptional(&Functions.m_FieldStaticSetValue, {IL2CPP_FIELD_STATIC_SET_VALUE});
       resolveOptional(&Functions.m_RuntimeInvoke, {IL2CPP_RUNTIME_INVOKE_EXPORT});
+      resolveOptional(&Functions.m_ObjectGetClass, {IL2CPP_OBJECT_GET_CLASS_EXPORT});
+      resolveOptional(&Functions.m_ArrayElementSize, {IL2CPP_ARRAY_ELEMENT_SIZE_EXPORT});
+      resolveOptional(&Functions.m_ClassGetElementClass, {IL2CPP_CLASS_GET_ELEMENT_CLASS_EXPORT});
 
       // Unity APIs
       Unity::Object::Initialize();
