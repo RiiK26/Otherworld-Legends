@@ -45,9 +45,6 @@ namespace Features::Economy::DailyTasks
 
     std::atomic<uint32_t> s_PendingFlags{0};
 
-    using GetUnscaledDeltaTime_t          = float(__fastcall*)(const void* method);
-    GetUnscaledDeltaTime_t oGetUnscaledDT = nullptr;
-
     bool IsValidPtr(const void* p) { return p && reinterpret_cast<uintptr_t>(p) >= 0x10000; }
 
     void EnsureResolved()
@@ -222,20 +219,17 @@ namespace Features::Economy::DailyTasks
       }
     }
 
-    float __fastcall hkGetUnscaledDeltaTime(const void* method)
+    void FlushPending()
     {
-      if (s_PendingFlags.load(std::memory_order_relaxed) != 0) {
-        uint32_t flags = s_PendingFlags.exchange(0, std::memory_order_acq_rel);
-        if (flags != 0) {
-          EnsureResolved();
-          if (flags & kFlagCommissions)
-            RunCompleteCommissions();
-          if (flags & kFlagDailyTasks)
-            RunCompleteDailyTasks();
-        }
-      }
+      uint32_t flags = s_PendingFlags.exchange(0, std::memory_order_acq_rel);
+      if (flags == 0)
+        return;
 
-      return oGetUnscaledDT ? oGetUnscaledDT(method) : 0.0f;
+      EnsureResolved();
+      if (flags & kFlagCommissions)
+        RunCompleteCommissions();
+      if (flags & kFlagDailyTasks)
+        RunCompleteDailyTasks();
     }
   }  // namespace
 
@@ -259,17 +253,6 @@ namespace Features::Economy::DailyTasks
     s_PendingFlags.store(0, std::memory_order_relaxed);
 
     EnsureResolved();
-
-    if (void* target = IL2CPP::ResolveUnityMethod("UnityEngine.Time", "get_unscaledDeltaTime", 0)) {
-      if (
-        MH_CreateHook(
-          target, reinterpret_cast<LPVOID>(hkGetUnscaledDeltaTime), reinterpret_cast<LPVOID*>(&oGetUnscaledDT)
-        )
-        == MH_OK
-      ) {
-        MH_EnableHook(target);
-      }
-    }
   }
 
   void Uninitialize()
@@ -292,7 +275,15 @@ namespace Features::Economy::DailyTasks
     s_SaveEventCompleteCount   = nullptr;
   }
 
-  void CompleteCommissions() { s_PendingFlags.fetch_or(kFlagCommissions, std::memory_order_release); }
+  void CompleteCommissions()
+  {
+    s_PendingFlags.fetch_or(kFlagCommissions, std::memory_order_release);
+    Hooks::QueueMainThread(&FlushPending);
+  }
 
-  void CompleteDailyTasks() { s_PendingFlags.fetch_or(kFlagDailyTasks, std::memory_order_release); }
+  void CompleteDailyTasks()
+  {
+    s_PendingFlags.fetch_or(kFlagDailyTasks, std::memory_order_release);
+    Hooks::QueueMainThread(&FlushPending);
+  }
 }  // namespace Features::Economy::DailyTasks
