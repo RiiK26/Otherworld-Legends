@@ -20,6 +20,7 @@ namespace Menu
 
     // === Economy ===
     bool bLuckyDecomposer         = false;
+    bool bFreeStore               = false;
 
     void LoadConfig();
     void SaveConfig();
